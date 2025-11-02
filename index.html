@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HALAL TRACK - Interactive eBook</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* CSS Styling (style.css content) */
+        /* Base Styling and Setup */
+        :root {
+            --primary-color: #007bff; /* Halal Blue */
+            --secondary-color: #28a745; /* Halal Green */
+            --text-color: #343a40;
+            --background-light: #f8f9fa;
+            --page-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            --page-width: 600px;
+            --page-height: 850px;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--background-light);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; /* Prevent page scroll on the body */
+        }
+
+        /* E-book Container (The viewport for the pages) */
+        #ebook-container {
+            position: relative;
+            width: 90%;
+            max-width: var(--page-width);
+            height: 90vh;
+            max-height: var(--page-height);
+            margin: 20px auto;
+            overflow: hidden; /* Hide pages that are off-screen */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            background-color: #fff;
+        }
+
+        /* Pages Wrapper (Where the sliding happens) */
+        #pages-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease-in-out; /* Smooth sliding transition */
+        }
+
+        /* Individual Page Styling */
+        .page {
+            flex-shrink: 0; /* Important: prevents pages from shrinking */
+            width: var(--page-width);
+            max-width: 100%;
+            height: 100%;
+            padding: 40px;
+            box-sizing: border-box;
+            background: white;
+            position: relative;
+            overflow-y: auto; /* Enable scrolling for long page content */
+            line-height: 1.7;
+            font-size: 1.05rem;
+        }
+
+        /* Typography and Content */
+        .title {
+            color: var(--primary-color);
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--secondary-color);
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+        }
+
+        .author {
+            font-style: italic;
+            color: #6c757d;
+        }
+
+        .page-content.center-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        .chapter-title {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-top: 30px;
+            font-size: 1.5rem;
+        }
+
+        .section-title {
+            color: var(--secondary-color);
+            text-transform: uppercase;
+            font-size: 1.2rem;
+            margin-top: 20px;
+        }
+
+        .sub-heading {
+            font-weight: bold;
+            color: #555;
+            margin-top: 15px;
+        }
+
+        /* Quote styling */
+        .quote {
+            font-style: italic;
+            color: #777;
+            border-left: 4px solid var(--secondary-color);
+            padding-left: 15px;
+            margin: 20px 0;
+        }
+
+        /* Page Footer/Number */
+        .page-footer {
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            font-size: 0.9rem;
+            color: #adb5bd;
+        }
+
+
+        /* Navigation Buttons (Prev/Next) */
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            z-index: 10;
+            font-size: 1rem;
+            opacity: 0.8;
+            transition: opacity 0.3s, background-color 0.3s;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            opacity: 1;
+            background-color: var(--secondary-color);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        #prev-page-btn {
+            left: -60px;
+            border-radius: 5px 0 0 5px;
+        }
+
+        #next-page-btn {
+            right: -60px;
+            border-radius: 0 5px 5px 0;
+        }
+
+        /* TOC Toggle Button */
+        .toc-toggle-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            transform: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            background: #6c757d;
+            z-index: 11;
+        }
+
+        .toc-toggle-btn:hover {
+            background: #495057;
+        }
+
+        /* Table of Contents Styling (Page 3) */
+        #index-links .toc-link {
+            cursor: pointer;
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+            color: var(--text-color);
+            font-weight: 500;
+            transition: color 0.2s;
+            user-select: none;
+        }
+
+        #index-links .toc-link:hover {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+
+
+        /* --- AUDIO BUTTON STYLING --- */
+        .audio-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 15px 0;
+            transition: background-color 0.3s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 1rem;
+        }
+
+        .audio-btn:hover {
+            background-color: #1e7e34;
+        }
+
+        .audio-btn:active {
+            transform: scale(0.98);
+        }
+
+        .audio-btn .fa-spin {
+            margin-right: 5px;
+        }
+
+        /* TOC Overlay (Modal-like view for contents) */
+        #toc-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 20;
+            display: none; /* Hidden by default */
+            align-items: center;
+            justify-content: center;
+        }
+
+        #toc-overlay.visible {
+            display: flex;
+        }
+
+        #toc-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 80%;
+            max-height: 80%;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        #toc-content h2 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #toc-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        #toc-list li {
+            cursor: pointer;
+            padding: 10px 0;
+            border-bottom: 1px dashed #ddd;
+            transition: background-color 0.2s;
+            font-size: 1.1rem;
+        }
+
+        #toc-list li:hover {
+            background-color: #f1f1f1;
+            color: var(--secondary-color);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Media Query for smaller screens (e.g., Mobile) */
+        @media (max-width: 768px) {
+            #ebook-container {
+                width: 100%;
+                height: 100vh;
+                max-width: none;
+                max-height: none;
+                border-radius: 0;
+            }
+
+            .page {
+                padding: 20px;
+            }
+
+            .nav-btn {
+                top: unset;
+                bottom: 0;
+                transform: none;
+                width: 50%;
+                border-radius: 0;
+            }
+
+            #prev-page-btn {
+                left: 0;
+            }
+
+            #next-page-btn {
+                right: 0;
+            }
+
+            .toc-toggle-btn {
+                top: 0;
+                left: 0;
+                border-radius: 0 0 5px 0;
+                z-index: 12;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ebook-container">
+        <div id="toc-overlay">
+            <div id="toc-content">
+                <button class="close-btn" onclick="toggleTOC()"><i class="fas fa-times"></i> Close</button>
+                <h2>📚 Contents / ഉള്ളടക്കം</h2>
+                <ul id="toc-list">
+                    </ul>
+            </div>
+        </div>
+
+        <button id="prev-page-btn" class="nav-btn" disabled><i class="fas fa-chevron-left"></i> Prev</button>
+        <button id="next-page-btn" class="nav-btn">Next <i class="fas fa-chevron-right"></i></button>
+        
+        <button id="toc-btn" class="nav-btn toc-toggle-btn" onclick="toggleTOC()"><i class="fas fa-list-ul"></i> Index</button>
+
+        <div id="pages-wrapper">
+
+            <div class="page" id="page-1" data-page-number="Cover">
+                <div class="page-content center-content">
+                    <h1 class="title">HALAL TRACK</h1>
+                    <h2 class="subtitle">8 വഴികളിലൂടെ സമ്പാധിക്കാം</h2>
+                    <p class="author">AUTHOR: **HAFIZ MUHAMMED HATHIM SAMAD**</p>
+                </div>
+            </div>
+
+            <div class="page" id="page-2" data-page-number="01">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-2.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3>Halal Track ലേക്ക് എല്ലാവർക്കും സ്വാഗതം</h3>
+                    <p class="section-note">എല്ലാവർക്കും വേണ്ടി - ഒരു കുറിപ്പ്.</p>
+                    <p>ഞാൻ ഹാഫിള് മുഹമ്മദ് ഹാതിം ഇബ്‌നു അബ്ദുൽ സമദ്.. എൻ്റെ വിശ്വാസവും എന്റെ പഠനവും എല്ലാം ഇസ്‌ലാമികമയതിനാൽ, ഈ eBook Islamic രീതിയിൽ തയ്യാറാക്കിയതാണ്.</p>
+                    <p>എന്നാൽ, ഈ eBook മുസ്‌ലിമീങ്ങളെ മാത്രം target ചെയ്യുന്നില്ല.</p>
+                    <p>ഓൺലൈൻ ലോകത്ത് അമുസ്‌ലിം സുഹൃത്തുക്കളും നിരവധി തട്ടിപ്പുകൾക്കും scam-കൾക്കും ഇരയായി, ലക്ഷങ്ങളും കോടികളും നഷ്ടപ്പെടുന്നുണ്ട്.</p>
+                    <p>അതുകൊണ്ട്, അമുസ്‌ലിം വായനക്കാരും ഈ eBook വായിച്ച് പഠിച്ച്, ethical ആയി പ്രവർത്തിച്ച്, നല്ല വരുമാനം ഉണ്ടാക്കണം എന്ന് ഞാൻ ആഗ്രഹിക്കുന്നു. അവർക്ക് ഉംറക്ക് പകരം international trip നൽകുന്നതാണ് inshallah.</p>
+                </div>
+                <div class="page-footer">01</div>
+            </div>
+
+            <div class="page" id="page-3" data-page-number="02">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-3.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h2 class="chapter-title">പുസ്ത‌ക ഉള്ളടക്കം</h2>
+                    <div id="index-links">
+                        <p class="toc-link" data-target="page-4">1. Introduction. ..................................................... 03</p>
+                        <p class="toc-link" data-target="page-4">Part 1: "Voice Of Hathim Real Story...................... 03</p>
+                        <p class="toc-link" data-target="page-14">2. Introduction Part 2 : ഇസ്‌ലാമിൻ്റെ പേരിൽ പോലും തട്ടിപ്പുകൾ നടക്കുന്നു... 13</p>
+                        <p class="toc-link" data-target="page-19">3. Introduction Part 3 : ഹറാം ഉപേക്ഷിച്ചു ഹലാൽ മാത്രം തിരഞ്ഞെടുക്കാൻ കാരണം....18</p>
+                        <p class="toc-link" data-target="page-24">4. Chapter 1: Hathim's eBook Sales Strategy, .......................... 23</p>
+                        <p class="toc-link" data-target="page-29">5. Chapter 2: Google Ads Profit Generation. ............................. 28</p>
+                        <p class="toc-link" data-target="page-33">6. Chapter 3: Affiliate Marketing Explained. .......................... 32</p>
+                        <p class="toc-link" data-target="page-37">7. Chapter 4: Freelancing - A Step-by-Step Guide................. 36</p>
+                        <p class="toc-link" data-target="page-41">8. Chapter 5: Digital Product Creation Methods. ..................... 40</p>
+                        <p class="toc-link" data-target="page-46">9. Chapter 6: Dropshipping Business Model......................... 45</p>
+                        <p class="toc-link" data-target="page-50">10. Chapter 7: Print On Demand Business Explained. ................ 49</p>
+                        <p class="toc-link" data-target="page-54">11. Chapter 8: Halal Investment Schemes. ........................... 53</p>
+                        <p class="toc-link" data-target="page-58">12. Final Message - ഒടുവിലെ സന്ദേശം. .............................. 57</p>
+                    </div>
+                </div>
+                <div class="page-footer">02</div>
+            </div>
+            
+            <div class="page" id="page-4" data-page-number="03">
+                <div class="page-content">
+                    <h2 class="section-title">MAKE MONEY ONLINE</h2>
+                    <button class="audio-btn" data-audio-src="audio/page-4.mp3"><i class="fas fa-play"></i> play audio</button>
+                    <h3 class="chapter-title">INTRODUCTION SECTION:</h3>
+                    <p>PART 1: “3 ദിവസം കൊണ്ട് ₹15,000 ലാഭം നേടിയിട്ട് ഹറാം ആയത് കൊണ്ട് ഉപേക്ഷിച്ച Voice of Hathim Real Story ..."</p>
+                    <h4 class="sub-heading">ആമുഖം:</h4>
+                    <p class="quote">“ഒരുപക്ഷെ ഈ ചെറിയ പുസ്‌തകം നിങ്ങളുടെ മനസ്സിൽ വലിയൊരു മാറ്റത്തിന് തുടക്കമാ ...."</p>
+                    <h4 class="sub-heading">Voice of Hathim?</h4>
+                    <p>Voice of Hathim എന്ന പേരിൽ സോഷ്യൽ മീഡിയയിൽ പരിചിതനായ ഹാത്തിം,</p>
+                </div>
+                <div class="page-footer">03</div>
+            </div>
+
+            <div class="page" id="page-5" data-page-number="04">
+                <div class="page-content">
+                    <p>Halal lifestyleനും Ethical Digital Growthനും വേണ്ടി പ്രവർത്തിക്കുന്ന ഒരു content creator ആണ്. മലയാളി യുവാക്കളുടെ online future Haram വഴി തകർന്നുപോകാതെ Halal വഴി വിജയിക്കേണ്ടതാണ് എന്നത് ഹാത്തിമിൻ്റെ പ്രൗഢമായ ദൗത്യമാണ്.</p>
+                    <p>ഇന്നത്തെ കാലത്ത് "Online വഴി പണമുണ്ടാക്കാം" എന്ന വാക്കിന് പിന്നിൽ വലിയൊരു കപടതയും കപടഹിതവും ഒളിഞ്ഞിരിക്കുന്നു. പലപ്പോഴും Halal പോലെ തോന്നുന്ന അവസരങ്ങൾ, പിന്നിൽ Haram system ആയിരിക്കും. ഹാത്തിം അത് നേരിട്ടാണ് അറിയുന്നത്.</p>
+                    <p>ഹാത്തിമിന്റെ ഹൃദയത്തിൽ ഒരുപാട് വേദനയുണ്ട്...</p>
+                    <p>19ആം വയസ്സിൽ ഹാത്തിം network marketing പോലുള്ള ഒരു referral platformൽ മൂന്ന് ദിവസം കൊണ്ട് ₹15,000 സമ്പാദിച്ചു. അതിന് ശേഷം അതൊരു Haram system ആണെന്ന് തിരിച്ചറിഞ്ഞു.</p>
+                    <p class="quote">"ആ വിജയത്തിന് പിന്നിൽ, എനിക്ക് വിശ്വസിച്ച് വന്ന 25ഓളം പേർ നഷ്ടപ്പെട്ടു പോയതാ ...”</p>
+                    <p>അവർ loan എടുത്ത്, കുറേ പ്രതീക്ഷകളോടെ join ചെയ്തു. പക്ഷേ ഒരാൾക്കു പോലും ഒരു രൂപയും വരുമാനം കിട്ടിയില്ല. അതിൽ ഹാത്തിം മാത്രമാണ് ലാഭം കണ്ടത്.</p>
+                    <h4 class="sub-heading">ഓരോ Referral Platform-ൻ്റെ യാഥാർഥ്യം:</h4>
+                    <ul>
+                        <li>10000 പേർ join ചെയ്താൽ</li>
+                    </ul>
+                </div>
+                <div class="page-footer">04</div>
+            </div>
+
+            <div class="page" id="page-6" data-page-number="05">
+                <div class="page-content">
+                    <ul>
+                        <li>9500 പേർക്ക് ഒരു രൂപ പോലും ലഭിക്കില്ല</li>
+                        <li>490 പേർക്ക് മാത്രം ചെറിയ ഒരു വരുമാനം.. 10 പേർക്ക് മാത്രം വലിയ വരുമാനവും</li>
+                    </ul>
+                    <p>വരുമാനം കിട്ടുന്ന 10 ഇൽ ഒരാൾ ആയിരുന്നു ഞാൻ..</p>
+                    <p>വരുമാനം കിട്ടുന്ന 50 ആളുകളുടെ success story ആയി project ബാക്കി ആളുകളെ വഞ്ചിക്കുന്നു</p>
+                    <p>ഹാത്തിം അതിന്റെ്റെ ഭാഗമായിരുന്നു... പക്ഷേ അതിൽ നിന്ന് പുറത്തുവന്നു.</p>
+                    <h4 class="sub-heading">Turning Point: ഹലാലിന് വേണ്ടി Haram ഉപേക്ഷിച്ചു</h4>
+                    <p class="quote">"മാസം 1 ലക്ഷത്തിനു മുഖളിൽ വരുമാനം ഉണ്ടാക്കാമായിരുന്നു. പക്ഷേ, Haram ആയതിനാൽ പടച്ചവനു വേണ്ടി ഞാൻ ഉപേക്ഷിച്ചു."</p>
+                    <h4 class="sub-heading">1 വർഷം വരുമാനമില്ലാതെ, വീട്ടുകാരെ ആശ്രയിച്ച് ജീവിച്ചു :</h4>
+                    <p class="quote">"അല്ലാഹുവിന് വേണ്ടി Haram ഉപേക്ഷിച്ചാൽ, അവൻ Halal വഴി അതിലധികം കൊടുക്കും." ഇത് അല്ലാഹു പറഞ്ഞതാണ്.. സ്വഹബാക്കൾ (റ) അല്ലാഹുവിന് വേണ്ടി ഹറാം ആയ മുഴുവൻ സമ്പത്തും ഉപേക്ഷിച്ചത് കൊണ്ട് അല്ലാഹു അവരെ ദുനിയാവി ലും ആഖിറത്തിലും ഏറ്റവും വലിയ രൂപത്തിൽ ഉയർത്തി.. അത് കൊണ്ട് അല്ലാഹുവിന് ഇഷ്ടം ഇല്ലാത്ത സമ്പാദ്യമാണ് നമ്മുടെ ജീവിതത്തിൽ ഉള്ളതെങ്കിൽ അത് ഇനി എത്ര വലിയ സമ്പത് ആയാലും അല്ലാഹുവിന് വേണ്ടി ഉപേക്ഷിച്ചാൽ നമ്മൾ പ്രതീക്ഷിക്കാത്ത വഴികളിലൂടെ അല്ലാഹു ഇരട്ടിയിൽ അധികമായി വർദ്ധിപ്പിച്ചു തരും inshallah..</p>
+                </div>
+                <div class="page-footer">05</div>
+            </div>
+
+            <div class="page" id="page-7" data-page-number="06">
+                <div class="page-content">
+                    <p>എന്റെ സമ്പാദ്യം ഹറാമാണ് എന്ന് മനസ്സിലായിപ്പോൾ മുൻപും പിൻപും ഒന്നും നോക്കാതെ അല്ലാഹുവിന് വേണ്ടി ഉപേക്ഷിച്ചപ്പോൾ ഞാൻ just ഒന്ന് ചിന്തിച്ചു നോക്കി ഇത് ഉപേക്ഷിച്ചാൽ എന്റെ മുന്നിൽ വേറെ ഒരു വഴിയും ഇല്ല.. വേറെ ഒരു രീതിയിലും രക്ഷപ്പെടാൻ പറ്റില്ല എന്ന ചിന്ത വന്നപ്പോൾ എൻ്റെ മനസ്സിനോട് ഞാൻ തന്നെ പറഞ്ഞു അല്ലാഹുവിന് വേണ്ടിയാണ് ഞാൻ ഉപേക്ഷിച്ചത്. വഴി കാണിച്ചു തരുന്നവൻ അല്ലാഹു ആണ്.. രക്ഷപ്പെടുത്തുന്നവൻ അല്ലാഹ് ആണ്..</p>
+                    <p>എല്ലാ വിജയവും തരുന്നതും അല്ലാഹു മാത്രമാണ്.. അത് ഇനി നമ്മുടെ മുന്നിൽ എല്ലാ വഴിക closs ആയാലും ഇനി ഒരു രക്ഷയും ഇല്ലാ എന്ന് തോന്നിയാലും പടച്ചവൻ ഒരാളെ രക്ഷപ്പെടുത്താൻ ഉദ്ദേശിച്ചാൽ ദുനിയാവ് മുഴുൻ എതിരെ നിന്നാലും ഒരാൾക്ക് പോലും അല്ലാഹുവിൻ്റെ വിധിയെ തടയാൻ പറ്റില്ല.. ഇങ്ങനെ ഒരു ഈമാൻ ഹറാം ഉപേക്ഷിച്ചപ്പോൾ എനിക്ക് ഉണ്ടായിരുന്നു.. അത് കൊണ്ടാണ് ഇങ്ങനെ ഒരു book തന്നെ ഞാൻ എഴുതിയത്.. അത് കൊണ്ട് മാത്രമാണ് നിങ്ങൾ അത് വായിക്കുന്നതും എനിക്ക് sucess ഇലേക്ക് എത്തി ഹലാൽ ആയി വരുമാനം m alhamdulillah.</p>
+                    <p>ഇന്ന് ഹാത്തിം **Halal** വഴി നല്ല രൂപത്തിൽ സമ്പാദിക്കുന്നു Alhamdulillah - അതും:</p>
+                    <ul>
+                        <li>No network traps</li>
+                        <li>No referrals</li>
+                    </ul>
+                </div>
+                <div class="page-footer">06</div>
+            </div>
+
+            <div class="page" id="page-8" data-page-number="07">
+                <div class="page-content">
+                    <ul>
+                        <li>No brainwash</li>
+                        <li>Just Skills + Effort</li>
+                    </ul>
+                    <h3 class="chapter-title">ഈ eBook-ൽ എന്താണ് ലഭിക്കുന്നത്?</h3>
+                    <p>👉 **8 Halal Digital Income**</p>
+                    <p>👉 **Mobile + Wifi**</p>
+                    <p>👉 **Investment ആവശ്യമില്ല** (ebook വാങ്ങാൻ ഉള്ള ആദ്യ ചിലവ് മാത്രം)</p>
+                    <p>👉 **No Referral**</p>
+                    <p>👉 **Real Skills**</p>
+                    <h4 class="sub-heading">Audio Version:</h4>
+                    <p>വായിക്കാൻ ബുദ്ധിമുട്ടുള്ളവർക്ക് കേൾക്കാവുന്ന രൂപത്തിൽ</p>
+                </div>
+                <div class="page-footer">07</div>
+            </div>
+
+            <div class="page" id="page-9" data-page-number="08">
+                <div class="page-content">
+                    <h4 class="sub-heading">Personal Mentoring:</h4>
+                    <p>Doubts clear **Voice of Hathim**</p>
+                    <h4 class="sub-heading">Halal Check Facility:</h4>
+                    <p>നിങ്ങൾ join -ചെയ്യാൻ ഉദ്ദേശിക്കുന്ന platform Halal ആണോ Haram ആണോ check ചെയ്യാം</p>
+                    <h4 class="sub-heading">Weekly Live Zoom Meeting & A Session</h4>
+                </div>
+                <div class="page-footer">08</div>
+            </div>
+
+            <div class="page" id="page-10" data-page-number="09">
+                <div class="page-content">
+                    <h4 class="sub-heading">Group Chat Support</h4>
+                    <h4 class="sub-heading">Free Umrah Opportunities</h4>
+                    <h4 class="sub-heading">Giveaway:</h4>
+                    <p>500 eBook buyers-ലിൽ നിന്ന് ഒരാളെ മാത്രം Free Umrah-ക്ക് select ചെയ്യും.</p>
+                    <p>ഇത് instagram giveaway പോലെ 1 lakh ആളുകളിൽ നിന്നുമല്ല നറക്കെടുപ്പ്. വെറും 500 പേർ മാത്രം!</p>
+                    <p>അതുകൊണ്ട് umrah കിട്ടാൻ chance വളരെ കൂടുതലാണ്.</p>
+                    <p>ഓരോ 500 ആളിൽ ഒരാൾ giveaway winner ആകും നറുക്കെടുപ്പ് പോലെ, ക്ലിയർ & Halal.</p>
+                    <h4 class="sub-heading">Monthly Task-Based Umrah / Trip:</h4>
+                    <p>ഓരോ മാസവും ഞങ്ങൾ assign ചെയ്യുന്ന task complete ചെയ്‌താൽ Umrah അല്ലെങ്കിൽ International Trip നിങ്ങളുടെതായിരിക്കും- നറക്കെടുപ്പ് ഇല്ലാതെ തന്നെ.</p>
+                    <p>5000 പേർ ebook വാങ്ങിയാൽ അതിലെ 10 പേർക്ക് free umrah ലഭിക്കും inshallah..</p>
+                    <p>Task complete ചെയ്‌താൽ നിങ്ങൾക്ക് Umrah മാത്രമല്ല, ആ മാസം തന്നെ 2 Lakh profit ഉണ്ടാക്കാം.</p>
+                </div>
+                <div class="page-footer">09</div>
+            </div>
+
+            <div class="page" id="page-11" data-page-number="10">
+                <div class="page-content">
+                    <h4 class="sub-heading">Refund Guarantee</h4>
+                    <p>ഇവിടെ Chain System, Haram Commissioning ഒന്നുമില്ല.</p>
+                    <p>Work -ചെയ്തില്ലെങ്കിൽ, outcome ഉണ്ടാകില്ല.</p>
+                    <p>Work ചെയ്തിട്ടും - result കിട്ടിയില്ലെങ്കിൽ, proofs upload ചെയ്‌താൽ refund ലഭിക്കും full transparency.</p>
+                    <h4 class="sub-heading">ഹാത്തിമിൻ്റെ അനുഭവം - വഞ്ചിക്കപ്പെട്ടവരുടെ കണ്ണുനീർ</h4>
+                    <p class="quote">"ഞാൻ വിജയിച്ചത്, മറ്റുള്ളവരുടെ നഷ്ടത്തിലൂടെയായിരുന്നു. ഞാൻ സമ്മതിച്ചില്ലെങ്കിലും, അവരുടെ loss-ൻ്റെ കാരണക്കാരനായി ഞാനായിരുന്നു. അതാണ് ഏറ്റവും വലിയ Haram.</p>
+                    <p>ഒരാൾ പോലും join ചെയ്‌ത്‌ വരുമാനം ഉണ്ടാക്കിയില്ല. Join ചെയ്യാൻ loan എടുത്തവർ ആയിരുന്നു. എന്തിനും തയ്യാറായ വ്യക്തികൾ, ചെറിയൊരു പ്രതീക്ഷ കൊണ്ട് വന്നവർ.</p>
+                    <p>ഈ realization ഹാത്തിമിനെ എല്ലാ Haram platform-കളിൽ നിന്നുമാണ് മാറ്റിയത്.</p>
+                    <h4 class="sub-heading">Emotional Truth: മനസ്സിലാക്കേണ്ടത്</h4>
+                </div>
+                <div class="page-footer">10</div>
+            </div>
+
+            <div class="page" id="page-12" data-page-number="11">
+                <div class="page-content">
+                    <p class="quote">"ഇത് കച്ചവടം അല്ല - ഇവരുടെ mastermind കളി ആണ്"</p>
+                    <ul>
+                        <li>കുറച്ച് ആളുകൾ സമ്പന്നർ ആകാൻ</li>
+                        <li>വലിയ തുക പോലെ കാണിക്കുന്ന fake screenshots</li>
+                        <li>ചെറിയ success proof കണ്ട് emotional ആയി join ചെയ്യുന്നവർ</li>
+                    </ul>
+                    <p class="quote">"ഇത് Haram അല്ലേ? അതിന് പുറമെ അതേ കച്ചവടം Halal ആണ് എന്ന് പറഞ്ഞ് recruit ചെയ്യുമ്പോൾ, അത് Islam ന്റെ നിയമങ്ങളെ തന്നെ ചതിക്കുന്നത് ആണ്.”</p>
+                    <h4 class="sub-heading">Haram കച്ചവടത്തിൻ്റെ ചില യാഥാർത്ഥ്യങ്ങൾ:</h4>
+                    <ul>
+                        <li>പുറത്തു നോക്കുമ്പോൾ ഹലാൽ പോലെ തോന്നും</li>
+                        <li>Emotional manipulation, brainwash, recruitment traps</li>
+                    </ul>
+                    <p class="quote">"Work ചെയ്തിട്ടും join ആക്കാൻ കഴിയാതെ വരുന്നത് കൊണ്ട് പണമില്ല - എന്നിട്ട് മുഖളിൽ ഉളളവർ പറയുന്നത്: "നിങ്ങൾ വെറുതെ ഇരുന്നു, അതിനാലാണ് ലഭിച്ചില്ല!'''</p>
+                    <p>സത്യത്തിൽ അവർ products വാങ്ങിപ്പിച്ച് നമ്മളെ ഉപയോഗിക്കുന്നതാണ്.</p>
+                    <ul>
+                        <li>Job പ്രതീക്ഷയിൽ വന്ന ആളുകൾക്ക് useless products</li>
+                    </ul>
+                </div>
+                <div class="page-footer">11</div>
+            </div>
+
+            <div class="page" id="page-13" data-page-number="12">
+                <div class="page-content">
+                    <ul>
+                        <li>കച്ചവടത്തിൽ ഇല്ലാത്ത വസ്‌തുക്കൾക്ക് മോശം വില</li>
+                        <li>Friendsനെ പോലും കയറ്റിച്ച് വേഗം വളരാൻ നിർബന്ധിതർ</li>
+                    </ul>
+                    <h4 class="sub-heading">ഹാത്തിമിന്റെ പ്രതിജ്ഞ</h4>
+                    <p class="quote">"ഒരു പാവം കണ്ണുനീർ പതിച്ച പൈസ എനിക്ക് വേണ്ട. അത് Haram ആണെന്നും അത് കൊണ്ട് ഞാൻ ആ പൈസ ഉപേക്ഷിച്ചു.''</p>
+                    <h4 class="sub-heading">Final Words from Hathim:</h4>
+                    <p class="quote">"ഇത് ഒരു business അല്ല. ഇത് എൻ്റെ repentance ആണ്." "ഒരു പാവം പോലും വീണ്ടും കബളിപ്പിക്കപ്പെടേണ്ട." "നിങ്ങൾക്ക് പറ്റുന്ന 8 Halal വഴികൾ - ഞങ്ങൾ പഠിപ്പിക്കുന്നു."</p>
+                    <p>പക്ഷേ അതിന്റെ പിന്നിൽ ഉള്ള മുന്നൂറ് ദിവസങ്ങളുടെ അനുഭവമുണ്ട്, കണ്ണുനീരുണ്ട്, ഈമാൻ ഉള്ള യാത്രയുണ്ട്.</p>
+                    <p>May Allah keep us all in His guidance</p>
+                </div>
+                <div class="page-footer">12</div>
+            </div>
+
+            <div class="page" id="page-14" data-page-number="13">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-14.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">PART 2 - ഇസ്ലലാമിൻ്റെ പേരിൽ പോലും തട്ടിപ്പുകൾ നടക്കുന്നു</h3>
+                    <h4 class="sub-heading">നിങ്ങൾക്ക് ജാഗ്രതയുണ്ടോ?</h4>
+                    <p>ഇസ്ലാമിനെ ചൂഷണം ചെയ്‌ത് വിശ്വാസമുള്ള മുസ്‌ലിമുകൾക്കെതിരെ നടക്കുന്ന തട്ടിപ്പുകൾ ഇന്ന് നമ്മുടെ മുൻകണ്ണിൽ തന്നെയാണ് നടക്കുന്നത്.</p>
+                    <p>അല്ലാഹുവിന്റെ നാമങ്ങൾ, ഇസ്‌ലാമിക വേഷങ്ങൾ, ഈമാനുളള വാക്കുകൾ ഇതെല്ലാം കൊണ്ടും മനുഷ്യരുടെ വിശ്വാസം പിടിച്ചെടുക്കാൻ ചിലർ ശ്രമിക്കുന്നു.</p>
+                    <p class="quote">"ഇത് ഹലാൽ ആണ്", "ഇത് ഇസ്‌ലാമികം ആണ്", "ഉലമാക്കൾ പിന്തുണയ്ക്കുന്നു"</p>
+                    <p>Gold investment schemes, Money chain plans, Business systems എന്നിവയ്ക്ക് പിന്നിൽ ശൂന്യമായതും അപകടകരമായതുമായ വാസ്ത</p>
+                </div>
+                <div class="page-footer">13</div>
+            </div>
+
+            <div class="page" id="page-15" data-page-number="14">
+                <div class="page-content">
+                    <p>വങ്ങൾ തന്നെയായിരുന്നു. കോടികളും ലക്ഷങ്ങളും ആയിരങ്ങളും അല്ലാഹുവിൻ്റെ നാമങ്ങൾ കാണിച്ചു വിശ്വസിപ്പിച്ചു തട്ടിയെടുക്കുകയുണ്ടായി..</p>
+                    <p>ഈ തട്ടിപ്പുകളിൽ ഏറ്റവും കൂടുതൽ ഇരയായത് വിശ്വാസമുള്ള സാധാരണ മുസ്‌ലിംകൾ ആയിരുന്നു.</p>
+                    <p>പലപ്പോഴും ഇസ്ലലാമിക പണ്ഡ‌ിതന്മാരെ പോലും അറിയാതെ തന്നെ ഉപയോക്താക്കളാക്കി - അവരുടെ വിശ്വാസ്യത ഉപയോഗിച്ച് പൊതു ജനത്തെ പറ്റിച്ചു.</p>
+                    <h4 class="sub-heading">Money Chain എന്നത് പേര് മാറ്റിയ Model ആയി മാറി</h4>
+                    <p>ഇസ്ലാമിന്റെ പേരിൽ തന്നെ "Halal Business" എന്ന് വിശേഷിപ്പിച്ചിട്ട്, അതിന്റെ ഉള്ളടക്കം പഴയ Pyramid Model തന്നെയായിരിക്കും:</p>
+                    <ul>
+                        <li>ചുമ്മാ book അല്ലെങ്കിൽ course എന്ന് മുൻവശത്ത് കാണിക്കും</li>
+                        <li>referral-based commission system</li>
+                        <li>താഴെ sale വന്നാൽ മാത്രം മുകളിൽ commission</li>
+                        <li>കുറച്ച് മാസം കഴിഞ്ഞ് എല്ലാം കുളം പോലെ പൂട്ടും</li>
+                    </ul>
+                    <p>ഇതെല്ലാം നമ്മൾ നേരിട്ടതും കണ്ടതുമാണ്. അതിനാൽ തന്നെ ഇനി അതേ പിശക് ആവർത്തിക്കരുത്. ഒരിക്കലും വിശ്വസിക്കരുത്:</p>
+                </div>
+                <div class="page-footer">14</div>
+            </div>
+
+            <div class="page" id="page-16" data-page-number="15">
+                <div class="page-content">
+                    <p class="quote">"നിങ്ങൾക്ക് ഒന്നും ചെയ്യേണ്ട, പൈസ വരും."</p>
+                    <p class="quote">"ഇത് Islamic System ആണ്, നിഷ്‌ചിന്തയായി invest ചെയ്യൂ."</p>
+                    <p class="quote">"ഉലമാക്കളുടെ fatwa ഉണ്ട്."</p>
+                    <p>ഇതൊക്കെ കേട്ടാൽ double check ചെയ്യുക, research ചെയ്യുക, ശരിയായ അറിവ് നേ .</p>
+                    <h4 class="sub-heading">എന്താണ് നമ്മൾ പഠിക്കേണ്ടത്?</h4>
+                    <ul>
+                        <li>ഇസ്ലാമിന്റെ പേരിൽ പോലും തട്ടിപ്പുകൾ നടക്കും - ജാഗ്രത ആവശ്യമാണ്</li>
+                        <li>നമ്മുടെ തലപ്പത്തേക്കാൾ മനസ്സിന് അറിവ് പ്രധാനമാണ്</li>
+                        <li>നാം കഠിനാധ്വാനം ചെയ്യാതെ കിട്ടുന്ന പൈസ, ഏറെ സാധ്യതയിൽ ഹറാം ആയിരിക്കും</li>
+                        <li>നമ്മുടെ കഷ്ടപ്പാട് കൊണ്ട് മാത്രമാണ് ഹലാൽ വരുമാനം</li>
+                        <li>നമ്മുടെ മക്കൾക്ക് കൊടുക്കേണ്ട പണം മറ്റൊരാളുടെ promise കേട്ടു കളയരുത്</li>
+                    </ul>
+                    <h4 class="sub-heading">നമ്മുടെ നാട്ടിലെ കടുത്ത യാഥാർത്ഥ്യം.</h4>
+                    <p>എത്ര മാത്രം നമ്മുടെ നാട്ടിൽ ഈ തട്ടിപ്പ് ഉണ്ടായി എന്ന് വെച്ചാൽ "ഈമാൻ” (വിശ്വാസം) എന്ന പേരിൽ പോലും ഹറാം ആയ moneychain model കൊണ്ട് വന്ന്, "ഹലാൽ” എന്ന് പറഞ്ഞുകൊണ്ട് മുസ്‌ലിംകളെ വഞ്ചിച്ച സംഭവങ്ങൾ ഉണ്ടായിരുന്നു. അതിന്റെ പേര്, ഇമേജ്, വിശ്വാസം — എല്ലാം ചിലർ ചൂഷണം ചെയ്തു.</p>
+                    <p>അതിനാൽ തന്നെ...</p>
+                </div>
+                <div class="page-footer">15</div>
+            </div>
+
+            <div class="page" id="page-17" data-page-number="16">
+                <div class="page-content">
+                    <p>നിങ്ങളുടെ വിജ്ഞാനവും ആത്മവിശ്വാസവുമാണ് ഏറ്റവും വലിയ സുരക്ഷാ കവചം. നിങ്ങളെ പറ്റിക്കാനാകില്ല എന്ന ഉറച്ച മനസ്സാണ് ഏറ്റവും മികച്ച "protection".</p>
+                    <p>Hathim eBook ഇതിന് വേണ്ടി തന്നെ ഒരുക്കിയതാണ് - നിങ്ങൾക്ക് ശരിയായ അറിവ് നൽകാനും, സംശയങ്ങൾ മാറ്റാനും, ബോധവത്കരിക്കാനും.</p>
+                    <h4 class="sub-heading">ദീനി അറിവ് - സമൂഹത്തിൻ്റെ എല്ലാ മേഖലകളിലും.</h4>
+                    <p>ദീൻ പഠിച്ച ദീനിയായ ആളുകൾ - (വേഷം ധരിച്ചു 'ഞാൻ ദീനി' എന്ന് അവകാശപ്പെടുന്നവർ അല്ല, മറിച്ച് അല്ലാഹുവിൻ്റെയും റസൂൽ യുടെയും കല്‌പനകളെ അതേപടി പിന്തുടരുന്നവർ)</p>
+                    <p>ഇവർ പള്ളികളുടെ മതിൽക്കുള്ളിൽ മാത്രം ഒതുങ്ങരുത്.</p>
+                    <p>മസ്‌ജിദുകൾ ദീനി അറിവിൻ്റെ കേന്ദ്രങ്ങളാണ്, പക്ഷേ അറിവ് അവിടെ കുടുങ്ങി നിൽക്കാൻ അല്ല.</p>
+                    <p>ഇവർ രാഷ്ട്രീയത്തിലും, സോഷ്യൽ മീഡിയയിലും, ഡോക്ടർ, എഞ്ചിനീയർ, ലോയർ, ബിസിനസ്, ഓൺലൈൻ മണി മേക്കിംഗ് പ്ലാറ്റ്ഫോം തുടങ്ങിയ സമൂഹത്തിൻ്റെ എല്ലാ മേഖലകളിലും എത്ത .</p>
+                    <h4 class="sub-heading">എന്തിനെന്നാൽ?</h4>
+                    <p>നമ്മുടെ സമൂഹത്തിൽ ദിനംപ്രതി നടക്കുന്ന തട്ടിപ്പുകളിൽ നിന്ന്, വഞ്ചനകളിൽ നിന്ന്, ചതികളി
+                        ൽ നിന്ന്, തെറ്റിദ്ധാരണകളിൽ നിന്ന് മനുഷ്യരെ രക്ഷിക്കാൻ, സത്യത്തിൻ്റെ ശബ്ദം അവിടെയുണ്ടാകണം.</p>
+                </div>
+                <div class="page-footer">16</div>
+            </div>
+
+            <div class="page" id="page-18" data-page-number="17">
+                <div class="page-content">
+                    <h4 class="sub-heading">ദീനി അറിവുള്ളവർ സമൂഹത്തിലെ എല്ലാ മേഖലയിലും എത്തിയാൽ:</h4>
+                    <ul>
+                        <li>സത്യവും നീതിയും നിലനിർത്താൻ സാധിക്കും.</li>
+                        <li>ഹറാമിനെ തടയാനും, ഹലാലിനെ പ്രോത്സാഹിപ്പിക്കാനും കഴിയും.</li>
+                        <li>പുതിയ തലമുറ നൈതികതയും വിശ്വാസവും കൈവിടാതെ മുന്നേറാൻ സഹായിക്കും.</li>
+                    </ul>
+                    <p>ചുരുക്കത്തിൽ - ദീൻ അറിവുള്ളവർ മാത്രം മതബോധവൽക്കരണത്തിൽ മാത്രം ഒതുങ്ങാതെ, ജീവിതത്തിന്റെ എല്ലാ രംഗങ്ങളിലും പങ്കെടുത്താൽ, സമൂഹം കൂടുതൽ സുരക്ഷിതവും, ശുദ്ധവുമായും, അല്ലാഹുവിൻ്റെ കല്‌പനകളോട് അടുപ്പമുള്ളതുമായും ആയി മാറും.</p>
+                </div>
+                <div class="page-footer">17</div>
+            </div>
+
+            <div class="page" id="page-19" data-page-number="18">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-19.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">PART 3 - ഹറാം ഉപേക്ഷിച്ച് ഹലാൽ മാത്രം തിരഞ്ഞെടുക്കാനുള്ള കാരണം?</h3>
+                    <p>ഇസ്ലാം നമ്മെ പഠിപ്പിക്കുന്ന ഏറ്റവും വലിയ ജീവിത പാഠങ്ങളിൽ ഒന്നാണ് ഹലാൽ മാത്രം തിരഞ്ഞെടുക്കുക, ഹറാം ഉപേക്ഷിക്കുക.</p>
+                    <p>കാരണം, ഹറാം (നിഷിദ്ധമായ സമ്പാദ്യവും ഉപഭോഗവും) നമ്മുടെ ദുനിയാവിനെയും ആഖിറത്തിനെയും തകർക്കുന്ന ഏറ്റവും വലിയ വിഷമാണ്.</p>
+                    <h4 class="sub-heading">ഹറാം പണം ദുആ സ്വീകരിക്കില്ല</h4>
+                </div>
+                <div class="page-footer">18</div>
+            </div>
+
+            <div class="page" id="page-20" data-page-number="19">
+                <div class="page-content">
+                    <h4 class="sub-heading">റസൂൽ (<span style="font-size: 1.5rem;">ﷺ</span>) പറഞ്ഞിരിക്കുന്നു:</h4>
+                    <p class="quote">"ഒരു മനുഷ്യൻ ദീർഘയാത്ര ചെയ്യുന്നു, തലമുടി പാറിപ്പോയി, പൊടിയും മണ്ണും പിടിച്ച്, കൈ ഉയർത്തി 'യാ റബ്ബ്, യാ റബ്ബ്' എന്ന് ദുആ ചെയ്യുന്നു. പക്ഷേ, അവന്റെ ഭക്ഷണം ഹറാം, അവന്റെ പാനം ഹറാം, അവൻ്റെ വസ്ത്രം ഹറാം, അവൻ്റെ ശരീരം ഹറാം കൊണ്ട് പോഷിപ്പിച്ചിരിക്കുന്നു പിന്നെ അവൻ്റെ ദുആ എങ്ങനെ സ്വീകരിക്കും?”</p>
+                    <p>(സഹീഹ് മുസ്ല‌ിം - ഹദീസ് 1015)</p>
+                    <p>അർത്ഥം: ഹറാം ഭക്ഷണം, ഹറാം സമ്പാദ്യം, ഹറാം ജീവിതം ഇവ ദുആയുടെ വാതിൽ അടച്ചു തരും. പലരും പറയാറുണ്ട് ഞാൻ ഒരുപാട് ദുആ ചെയ്യാറുണ്ട് എൻ്റെ ദുആ ഒന്നും സ്വീകരിക്കുന്നില്ല എന്ന്.. അതിൻ്റെ പ്രധാന കാരണം ഹറാം ആയ ജീവിതം തന്നെയാണ്..</p>
+                    <h4 class="sub-heading">അമലുകൾ പോലും സ്വീകരിക്കില്ല</h4>
+                    <p>റസൂൽ <span style="font-size: 1.5rem;">ﷺ</span> പറഞ്ഞു:</p>
+                    <p class="quote">"അല്ലാഹു ഹറാം കൊണ്ട് പോഷിപ്പിച്ച ശരീരം ജന്നത്തിൽ പ്രവേശിപ്പിക്കില്ല.''</p>
+                    <p>(ബൈഹഖി - ഷുഅബുല് ഇമാൻ)</p>
+                    <p>എത്ര സലാത്ത്, എത്ര സദഖ, എത്ര നന്മ ചെയ്‌താലും, ഹറാം ജീവിതത്തിൽ കലർന്നാൽ, ആ അമലുകളുടെ പ്രതിഫലം നഷ്ടപ്പെടാം.</p>
+                    <h4 class="sub-heading">മക്കളുടെ ജീവിതം നശിക്കും</h4>
+                    <p>ഹറാം ഭക്ഷിച്ച് വളർന്ന മക്കളുടെ ഹൃദയം കഠിനമാകും, ദീൻ വിട്ടു പോകും, അനുസരണക്കേടും</p>
+                </div>
+                <div class="page-footer">19</div>
+            </div>
+
+            <div class="page" id="page-21" data-page-number="20">
+                <div class="page-content">
+                    <p>കലഹവും വരും.</p>
+                    <p>ഹറാം സമ്പാദ്യം = ഹറാം വളർച്ച = തലമുറയുടെ തകർച്ച.</p>
+                    <h4 class="sub-heading">വീട്ടിലെ സമാധാനം നഷ്ടപ്പെടും</h4>
+                    <p>ഹറാം പണത്തിന് ബർകത് (ആശീർവാദം) ഇല്ല.</p>
+                    <p>വീട്ടിൽ പതിവായി തർക്കം, ഭർത്താവും ഭാര്യയും തമ്മിൽ പ്രശ്ന‌ം, മക്കൾ വഴിതെറ്റൽ ഇവ എല്ലാം ബർകത് ഇല്ലാത്ത ജീവിതത്തിന്റെ ലക്ഷണങ്ങൾ.</p>
+                    <h4 class="sub-heading">ഹറാം പണത്തിൻ്റെ ദുനിയാവിലെ ശിക്ഷ ഹദീസ് പ്രകാരം, അല്ലാഹു പറഞ്ഞിരിക്കുന്നു:</h4>
+                    <p class="quote">"ഞാൻ ഹറാം കൊണ്ട് സമ്പാദിക്കുന്നവനെ ദാരിദ്ര്യത്തിലും, പ്രശ്‌നങ്ങളിലും, ദുരന്തങ്ങളിലും പരീക്ഷിക്കും."</p>
+                    <p>ഹറാം പണം വന്നാൽ ആദ്യം ലാഭം തോന്നാം, പക്ഷേ അവസാനം നഷ്ടവും അപമാനവും മാത്രമേ അവശേഷിക്കൂ.</p>
+                    <h4 class="sub-heading">ആഖിറത്തിലെ ശിക്ഷ</h4>
+                    <p>റസൂൽ <span style="font-size: 1.5rem;">ﷺ</span> പറഞ്ഞു:</p>
+                    <p class="quote">"ഹറാം കൊണ്ടു വളർന്ന ശരീരം നരകത്തിനാണ് കൂടുതൽ അർഹം."</p>
+                    <p>(തിർമിദി)</p>
+                    <h4 class="sub-heading">ഇന്നത്തെ കാലത്ത് നമ്മൾ എല്ലാരും വളരെ നിസ്സാരമായി കാണുന്ന EMI യിൽ ഒളിഞ്ഞിരിക്കുന്ന ഹറാം</h4>
+                </div>
+                <div class="page-footer">20</div>
+            </div>
+
+            <div class="page" id="page-22" data-page-number="21">
+                <div class="page-content">
+                    <p>ഇന്ന് പലരും EMI വളരെ സാധാരണമായതായി കാണുന്നു.</p>
+                    <p>പക്ഷേ, പലപ്പോഴും EMI-യിൽ പലിശ (**Riba**) ഉണ്ടാകും. പലിശ ഇസ്‌ലാമിൽ ഏറ്റവും വലിയ ഹറാമുകളിൽ ഒന്നാണ്.</p>
+                    <h4 class="sub-heading">റസൂൽ <span style="font-size: 1.5rem;">ﷺ</span> പറഞ്ഞു:</h4>
+                    <p class="quote">"പലിശ കഴിക്കുന്നവനും കൊടുക്കുന്നതും, എഴുതുന്നവനും സാക്ഷി നിൽക്കുന്നവനും — എല്ലാവരും ഒരുപോലെ പാപത്തിലാണ്."</p>
+                    <p>(സഹീഹ് മുസ്‌ലിം - ഹദീസ് 1598)</p>
+                    <p>പലിശ ഉള്ള EMI = ഹറാം കരാർ. അതിനാൽ, Riba ഇല്ലാത്ത alternative മാത്രം തിരഞ്ഞെടുക്കണം.</p>
+                    <h4 class="sub-heading">ഹലാൽ & ഹറാം</h4>
+                    <p>എല്ലാർക്കും മനസ്സിലാകേണ്ട ആശയം. **ഹലാൽ** - അനുവദിക്കപ്പെട്ടത്, ആരെയും ബുദ്ധിമുട്ടിക്കാതെ, മറ്റുള്ളവർക്ക് ഒരു ഉപദ്രവവും ഇല്ലാത്തത്. **ഹറാം** - നിഷിദ്ധം, ചെയ്യാൻ ഒരിക്കലും പാടില്ലാത്തത്; മറ്റുള്ളവരെ ബുദ്ധിമുട്ടിക്കുകയും, ഉപദ്രവിക്കുകയും, വഞ്ചിക്കുകയും, പറ്റിക്കുകയും ചെയ്‌ത്‌ നേടുന്നത്. ഹറാം ഉപേക്ഷിച്ചാൽ മാത്രം, ദുആയും അമലുകളും സ്വീകരിക്കപ്പെടും.</p>
+                    <p>ഹലാൽ ജീവിതം = ദുനിയാവിലും ആഖിറത്തിലും സമാധാനം.</p>
+                    <p class="quote">"ഹറാം ഉപേക്ഷിച്ച് ഹലാൽ മാത്രം തിരഞ്ഞെടുക്കുക കാരണം, നമ്മുടെ പരലോകം പണത്താൽ അല്ല, പരിശുദ്ധിയാൽ ആണ് വിജയിക്കുക."</p>
+                    <p>ഇത് മതപരമായൊരു പദമെന്നതിലുപരി, മാനവികമായൊരു മാനദണ്ഡം കൂടിയാണ്.</p>
+                    <p>ഒരാൾ ഏതു മതത്തിൽപ്പെട്ടവനായാലും, ഈ മൂല്യങ്ങൾ മനസ്സിലാക്കി ജീവിതത്തിൽ നടപ്പാക്കു</p>
+                </div>
+                <div class="page-footer">21</div>
+            </div>
+
+            <div class="page" id="page-23" data-page-number="22">
+                <div class="page-content">
+                    <p>ന്നത്, സ്വന്തത്തെയും സമൂഹത്തെയും സംരക്ഷിക്കും.</p>
+                    <h4 class="sub-heading">പ്രധാന വിവരം - ആദ്യത്തെ 2 Chapter- ഉകൾ ഒരിക്കലും Skip ചെയ്യരുത്</h4>
+                    <p>Hathim eBook-ൽ, **ആദ്യത്തെ 2 Chapter- ഉകൾ** ആണ് നിങ്ങളെ ഏറ്റവും കൂടുതൽ രക്ഷപ്പെടാനും, സുരക്ഷിതമായി മുന്നോട്ട് പോകാനും സഹായിക്കുന്നത്.</p>
+                    <p>ഇവ വളരെ important ആയതിനാൽ, ആരും ഇവ Skip ചെയ്യരുത്.</p>
+                    <p>മറ്റുള്ള 6 Chapter- ഉകൾ - ഇവ പൊതുവായി online വഴി ഹലാൽ income ഉണ്ടാക്കുന്ന രീതികൾ മാത്രം ഉൾക്കൊള്ളുന്നവയാണ്. ഇവ വഴി ചെറിയ രീതിയിൽ side income നേടാം.</p>
+                    <p>പ്രത്യേകമായി ശ്രദ്ധിക്കുക - eBook ഇലെ എല്ലാ Chapter- ഉകളും വായിച്ച് നിങ്ങൾക്ക് ഏത് മേഖലയിലാണ് skill ഉള്ളത് ഏത് രീതിയാണ് നിങ്ങൾക്ക് അനുയോജ്യം, അത് കണ്ടെത്തി ആ രംഗത്ത് പ്രവർത്തിക്കുമ്പോഴാണ് മികച്ച earnings നേടാൻ കഴിയുക.</p>
+                    <p>സത്യം എപ്പോഴും പ്രതീക്ഷ നൽകുന്നു. തട്ടിപ്പ് എപ്പോഴും തകരാറും നഷ്ടവുമാണ് നൽകുന്നത്.</p>
+                    <p>ആത്മീയതയോടെയും ജ്ഞാനത്തോടെയും മുന്നോട്ട് പോകാം, Insha Allah.</p>
+                    <p>അല്ലാഹു നമ്മുടെ സമ്പാദ്യ മാർഗ്ഗം ഹലാൽ ആക്കി തരുമാറാകട്ടെ</p>
+                </div>
+                <div class="page-footer">22</div>
+            </div>
+
+            <div class="page" id="page-24" data-page-number="23">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-24.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 1 - Hathim eBook Sale വഴി Halal വരുമാനം നേടാം.</h3>
+                    <div style="text-align: center; margin: 20px 0; border: 1px solid #ddd; padding: 10px;">
+                        <h1 class="title" style="font-size: 2rem;">HALAL TRACK</h1>
+                        <h2 class="subtitle" style="font-size: 1.2rem; margin-bottom: 0;">8 വഴികളിലൂടെ സമ്പാധിക്കാം</h2>
+                        <p class="author" style="margin-top: 5px;">AUTHER: HAFIZ MUHAMMED HATHIM SAMAD</p>
+                    </div>
+                    <p>ഇന്ന് ഓൺലൈനിലൂടെ വലിയൊരു വരുമാനം ഉണ്ടാക്കാൻ ആഗ്രഹിക്കുന്നവരായ ആളുകൾ നമുക്ക് മുന്നിലുണ്ട് Halal ആയ ഒരു system - **Hathim eBook Sale Commission System.**</p>
+                    <p>ഈ system-ൽ നിങ്ങൾക്ക് വലിയ capital ഇല്ലാതെ തന്നെ, ethical ആയി, result-oriented ആയി, പണിയെടുത്ത് ശുദ്ധമായി സമ്പാദിക്കാൻ കഴിയുന്ന മാർഗം ഞങ്ങൾ ഒരുക്കിയിട്ടുണ്ട്.</p>
+                    <p>ഈ eBook ഇൻ്റെ ഏറ്റവും വലിയ പ്രത്യേകത എന്താണെന്നാൽ: നിങ്ങൾ eBook വാങ്ങിയതിന് ശേഷം ഒരാൾക്ക് sale ചെയ്‌താൽ **500/** രൂപ ലഭിക്കുന്നതാണ്.. ഒരു ദിവസം **10 sale** ചെയ്‌താൽ **5000/** daily നിങ്ങൾക്ക് earn ചെയ്യാൻ പറ്റുന്നതാണ്. Daily 10 sale മുടങ്ങാതെ ചെയ്ത‌ാൽ **1.5 lakh** എല്ലാ മാസവും earn ചെയ്യാൻ പറ്റും.</p>
+                </div>
+                <div class="page-footer">23</div>
+            </div>
+
+            <div class="page" id="page-25" data-page-number="24">
+                <div class="page-content">
+                    <p>( ഇത് ഒരു സാധരണ കച്ചവടം ആണ്. ആവശ്യം ഉള്ള ആളുകൾക്ക് മാത്രം ebook sale ചെയ്യുന്നു. Mlm പോലെ താഴെ താഴെ ഉള്ള ആളുകൾ products വാങ്ങുമ്പോൾ chain പോലെ പണം എത്തിക്കൊണ്ടിരിക്കുന്ന ഹറാം ആയ വഞ്ചനകൾ കൊണ്ട് നിറഞ്ഞ കച്ചവട രീതി ഇവിടെ ഉണ്ടായിരിക്കില്ല.. എല്ലാവർക്കും ഒരുപോലെ work ചെയ്യുന്നതിന് അനുസരിച്ച് മാത്രം earn ചെയ്യാൻ പറ്റുന്ന ഹലാൽ ആയ clean system)</p>
+                    <h4 class="sub-heading">Sale എങ്ങനെ ലഭിക്കും?</h4>
+                    <h4 class="sub-heading">Method 1: WhatsApp Status Strategy</h4>
+                    <p>"8-ൽ- Halal ആയി വരുമാനം ഉണ്ടാക്കാം-” എന്ന heading ഉള്ള poster നിങ്ങൾ WhatsApp status- ഇൽ share ചെയ്യാം.</p>
+                    <p>അതിൽ നിന്ന് 5 to 10 പേർ message ചെയ്യും.</p>
+                    <p>അവർക്ക് നേരിട്ട് sale ചെയ്യാതെ പറയുക: "നിങ്ങൾക്ക് 12 മണിക്കൂർ status വെക്കുക അതിനുശേഷം മാത്രം sale"</p>
+                    <p>അവർ status വെക്കുമ്പോൾ, അതിലെ contact-ൽ നിന്നു ഒരുപാട് leads വരും:</p>
+                    <ul>
+                        <li>5 പേർ status വെച്ചാൽ → ഏകദേശം 25 പേർ message ചെയ്യും.</li>
+                        <li>25 പേർ വഴി → 125 പേർ.</li>
+                        <li>125 പേരിൽ നിന്ന് 5 പേർ വീതം → 625 ആളുകൾ.</li>
+                    </ul>
+                    <p>ഇങ്ങനെ ചെറിയ contact listൽ നിന്നു പോലും വലിയ reach effortlessly ഉണ്ടാക്കാം.</p>
+                </div>
+                <div class="page-footer">24</div>
+            </div>
+
+            <div class="page" id="page-26" data-page-number="25">
+                <div class="page-content">
+                    <p>100 ആളുകൾ message അയച്ചാൽ അതിൽ ഏകദേശം ഒരു 20 to 30 ആളുകൾ എങ്കിലും ebook വാങ്ങും.. അങ്ങനെ വന്നാൽ നിങ്ങൾക്ക് **10k to 15k** വരെ ഒരു ദിവസത്തിൽ തന്നെ profit ഉണ്ടാക്കാൻ കഴിയും..</p>
+                    <h4 class="sub-heading">Method 2: Influencer Collaboration</h4>
+                    <p>നല്ല reach ഉള്ള influencers ന് ചെറിയ തുക നൽകി കൊണ്ട് promote ചെയ്യിപ്പിക്കുക.. എത്ര പൈസ മുടക്കുന്നത് പ്രശ്‌നം ഇല്ല.. മുടക്കിയ പൈസയുടെ ഇരട്ടിയോ അതിൽ അധികമോ ആ ഒറ്റ promotion video യിൽ നിന്ന് തിരിച്ചു പിടിക്കാൻ സാധിക്കണം.</p>
+                    <h4 class="sub-heading">Method 3: Instagram Reels</h4>
+                    <p>face കാണിച്ചോ കാണിക്കാതെയോ instagram ഇൽ- reels post ചെയ്യുക.. 30 days consistant ആയി reels post ആക്കിയാൽ 5 video എങ്കിലും നല്ല reach ഇൽ എത്തും.. അത് വഴി വലിയ profit ഉണ്ടാക്കാൻ പറ്റും.. നല്ല quality ഉള്ള video ആയിരിക്കണം.. നല്ല smart ആയിട്ട് സംസാരിക്കണം.. നല്ല editing ഉം ആയാൽ instagram reels വഴി നിങ്ങൾക്ക് രക്ഷപ്പെടാൻ സാധിക്കും.</p>
+                    <h4 class="sub-heading">Method 4: Google Ads with Poster</h4>
+                    <p>reels ചെയ്യാൻ സാധിക്കാത്തവർ നിങ്ങൾ create ചെയ്‌ത poster instagram ഇൽ post ചെയ്യുകയും google ads വഴി ആ poster നെ promote ചെയ്യിക്കുക.. ഇത് ഒരു followers ഇല്ലാത്തവർക്കും reels reach ആകാത്തവർക്കും ചെയ്യാൻ പറ്റുന്ന method ആണ്.. (Chapter 2 ഇൽ google ads run ചെയ്യിക്കുന്നതിനെ പറ്റി വിശദമായി പറഞ്ഞിട്ടുണ്ട്.)</p>
+                </div>
+                <div class="page-footer">25</div>
+            </div>
+
+            <div class="page" id="page-27" data-page-number="26">
+                <div class="page-content">
+                    <h4 class="sub-heading">Method 5: YouTube Community Posts</h4>
+                    <p>ഒരുപാട് subscribers ഉള്ള channel ലുകളുടെ community poster ഇൽ നിങ്ങളുടെ poster post ചെയ്യിക്കുക.. അവർ ചോദിക്കുന്ന amount നിങ്ങൾ കൊടുക്കേണ്ടി വന്നാലും നിങ്ങൾക് ഒരിക്കലും നഷ്ടം വരില്ല.. Eg: നിങ്ങൾ ഒരു **2000 രൂപ** കൊടുത്ത് ഒരു poster post -ചെയ്യിപ്പിച്ചാൽ community post നല്ല reach ഉള്ള channel ഉകൾ ആണെങ്കിൽ **30 to 100 sales** നടക്കും.. ഇനി അധവാ 100 sales ഒറ്റ ദിവസം കൊണ്ട് നടന്നാൽ **50,000 രൂപ** നിങ്ങൾക്ക് ഒറ്റ ദിവസം കൊണ്ട് profit ഉണ്ടാക്കാൻ പറ്റും.. നിങ്ങൾ മുടക്കിയതോ 2000.. കിട്ടുന്നത് **10k to 50k** വരെ easy ആയിട്ട് ഈ community post method വഴി നേടാൻ പറ്റും inshallah.</p>
+                    <h4 class="sub-heading">Trusted & Transparent System</h4>
+                    <p>നിങ്ങളുടെ contact list മാത്രം ഉപയോഗിച്ച് നിങ്ങൾക്ക് maximum 5-10 eBook മാത്രമേ sale ചെയ്യാൻ കഴിയൂ. സാമ്പത്തികമായി വിജയിക്കാൻ, നമ്മെ അറിയാത്ത ആളുകളിൽ എത്തേണ്ടതുണ്ട്.</p>
+                    <p>**Systematic + Zero Investment Marketing Method** ആയി explain ചെയ്യുന്നത്.</p>
+                    <p>ഇത് Haram systemകളിൽ കെട്ടിപടുത്തുപോയവർക്കുള്ള മാറിയ മുഖം ആണ്. പണിയെടുക്കുന്ന എല്ലാവർക്കും ഒരേ പോലെ വളരാൻ അവസരം നൽകുന്ന **clean system**.</p>
+                    <p>ഈ systemൽ Work ചെയ്‌താൽ പണമുണ്ടാകും, Work ചെയ്‌തില്ലെങ്കിൽ ഒരു രൂപയും ഇല്ല **simple & just**.</p>
+                    <p>**ഈ Chapter Skip ചെയ്യരുത്...**</p>
+                </div>
+                <div class="page-footer">26</div>
+            </div>
+
+            <div class="page" id="page-28" data-page-number="27">
+                <div class="page-content">
+                    <p>ഇവിടെ പറഞ്ഞത് പോലെ, Halal ആയി പണിയെടുത്ത് വരുമാനം ഉണ്ടാക്കാൻ കഴിയുന്ന പുതിയ വഴി നിങ്ങൾക്കു മുന്നിലുണ്ട്.</p>
+                    <ul>
+                        <li>Zero Risk</li>
+                        <li>Refund Option</li>
+                        <li>Transparent</li>
+                        <li>Barakah-Oriented System</li>
+                    </ul>
+                    <p>ഈ Chapter നിങ്ങൾ പൂർണമായി വായിച്ചു മനസ്സിലാക്കി action എടുത്താൽ InshaAllah ഒരു clean, halal, profitable lifestyle നിങ്ങൾക്ക് സാധ്യമാകും.</p>
+                    <h4 class="sub-heading" style="text-align: center;">Chapter 1 Ends Here - Let's Begin This Halal Journey Together!</h4>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter → Discover how to earn through Google Ads even with ZERO followers!</p>
+                </div>
+                <div class="page-footer">27</div>
+            </div>
+
+            <div class="page" id="page-29" data-page-number="28">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-29.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 2 - "Google Ads വഴി ഒരാൾക്കും Followers ഇല്ലാതെ Digital Product വിറ്റു Profit ഉണ്ടാക്കാം”</h3>
+                    <p>Chapter 1ൽ നിങ്ങൾ കണ്ടതുപോലെ, ഈ പുസ്‌തകം എഴുതിയതിൽ വലിയൊരു turning point ആയി മാറിയത് തന്നെ **Google Ads** ആയിരുന്നു. ഒരു social media following</p>
+                </div>
+                <div class="page-footer">28</div>
+            </div>
+
+            <div class="page" id="page-30" data-page-number="29">
+                <div class="page-content">
+                    <p>ഇല്ല, content creation ചെയ്യാൻ സമയമില്ല, അല്ലെങ്കിൽ cameraയ്ക്ക് മുന്നിൽ വരാൻ ഭയമുണ്ട് - അതുപോലുള്ള നിരവധി പേർക്ക് തന്നെ ഈ method വളരെയധികം സഹായിച്ചിട്ടുണ്ട്. Chapter 2 ആണ് അതിൻ്റെ real entrance gate.</p>
+                    <p>ഇവിടെ പറയുന്ന രീതിയിൽ, നിങ്ങൾക്ക് ഒരു digital product promote -ചെയ്ത്, ഒരാൾ ആ- ebook വാങ്ങുമ്പോൾ commission ആയി **₹500** ലഭിക്കും. ശരാശരി ആളുകൾക്കി profit ആയി വരണമെങ്കിൽ, ഓരോ ദിവസം ചിലവ് ചെയ്യുന്ന പണം കുറവായിരിക്കണം, clicks targeted ആയിരിക്കണം, conversion (ആളുകൾ book വാങ്ങുന്നത്) സംഭവിക്കണം. ഇത് സാധാരണത്തേയ്ക്ക് ആവശ്യമുള്ളത് വളരെ strategy-ഉം ഒപ്പമുള്ള ads settingഉം മാത്രമാണ്. അതാണ് ഇപ്പോൾ നിങ്ങൾ പഠിക്കാൻ പോകുന്നത്.</p>
+                    <h4 class="sub-heading">Daily Budget – Profit Calculation</h4>
+                    <p>ഉദാഹരണത്തിന്, നിങ്ങൾ ദിവസവും **₹200** കൊണ്ട് Google Ad run ചെയ്യുന്നു എന്നു കരുതാം. ഒരു ശരാശരി click cost, സാധാരണയായി, targeted audience ന്റെ context-ൽ, ₹2 - ₹5 ഇടയിൽ വരാം. എന്നാൽ നിങ്ങൾ perfect ആയി keywords, location, interest settings ചെയ്‌താൽ, ഒരു ശരാശരി- **₹3** എന്നത് മാന്യമായ കണക്കാണ്.</p>
+                    <p>$$\frac{\text{₹200 (Daily Budget)}}{\text{₹3 (Avg. Click Cost)}} = \text{66 clicks}$$</p>
+                    <p>അതിനുശേഷം conversion rate എത്രയാണ് എന്നതിൽ നിന്നും sale figure വരും. Conversion rate എന്നത്, 100 പേർ Click ചെയ്യുമ്പോൾ എത്ര പേർ actually book വാങ്ങുന്നു എന്നതാണ്. Digital productsനു പറ്റിയ ശരാശരി conversion rate **1% - 5%** വരെയാണ്. എന്നാൽ highly targeted audience ആയി ഞങ്ങൾ ads run -ചെയ്താൽ **5%** വരെ conversion വരാൻ സാധ്യതയുണ്ട്.</p>
+                </div>
+                <div class="page-footer">29</div>
+            </div>
+
+            <div class="page" id="page-31" data-page-number="30">
+                <div class="page-content">
+                    <h4 class="sub-heading">നമുക്ക് ഒരു Conservative estimate കാണാം:</h4>
+                    <p>$$\text{66 clicks} \times \text{3\% conversion} \approx \text{2 sales}$$</p>
+                    <p>$$\text{2 sales} \times \text{₹500 profit per sale} = \text{₹1000 profit}$$</p>
+                    <ul>
+                        <li>Daily spend: **₹200**</li>
+                        <li>Net profit: $$\text{₹1000} - \text{₹200} = \mathbf{₹800}$$</li>
+                    </ul>
+                    <p>ഇത് മാത്രമല്ല, ചില ദിവസങ്ങൾ result കുറവായേക്കാം, ചില ദിവസങ്ങളിൽ കൂടുതൽ ആയക്കാം. പക്ഷേ ശരാശരിയെടുത്താൽ **ROI (Return on Investment)** ലഭിക്കുന്നതാണ്.</p>
+                    <h4 class="sub-heading">Strategy Behind This Success</h4>
+                    <p>Google Ads successful ആക്കുന്നത് വലിയ budget അല്ല, ഉത്തമമായ **targeting** ആണ്. നിങ്ങൾ book promote ചെയ്യുന്ന Audiences\ spot ചെയ്യണം. അവരുടെ language, location, interests, search keywords എന്നിവ Ads എഴുതുമ്പോൾ തന്നെ വലിയ "value" അടങ്ങിയ പഞ്ച് words ഉപയോഗിക്കണം. ഉദാഹരണത്തിന്:</p>
+                    <p class="quote">"no followers - profit monthly "</p>
+                    <p>ഇത് പോലെ emotional-hook ഉള്ള headlines & descriptions കൊടുക്കുമ്പോൾ,</p>
+                </div>
+                <div class="page-footer">30</div>
+            </div>
+
+            <div class="page" id="page-32" data-page-number="31">
+                <div class="page-content">
+                    <p>clicks വർദ്ധിക്കും.</p>
+                    <p>നിങ്ങളുടെ budgetനുസരിച്ച് ഇത് scale ചെയ്യാം. Profit കിട്ടുന്ന പോലെ അടുത്ത ദിവസങ്ങളിൽ budget double ചെയ്യാം. അതിനൊപ്പം, "Which ad gave most sales?" എന്നത് കണ്ടെത്തുക എന്നത് വളരെ പ്രധാനപ്പെട്ടതാണ്.</p>
+                    <h4 class="sub-heading">Summary:</h4>
+                    <p>Google Ads എന്നത് ശരിയായ രീതിയിൽ ഉപയോഗിച്ചാൽ, followers ഇല്ലാത്ത ആളുകൾക്ക് പോലും Digital Product വിറ്റ് വലിയ profit ഉണ്ടാക്കാൻ സാധിക്കും. ₹200 പോലുള്ള ചെറിയ ചിലവിൽ പോലും ദിവസേന 2 sales കിട്ടാൻ സാധ്യതയുണ്ട്. അതുവഴി commission ₹1000 വരെ എത്താം. അതിൽ നിന്നും net profit ₹800 - അതൊരു working dayയ്ക്ക് തന്നെ ബാഹ്യമായി നല്ല- passive style വരുമാനമാവും.</p>
+                    <h4 class="sub-heading" style="text-align: center;">End of Chapter 2 - Google Ads Made Simple!</h4>
+                    <p style="text-align: center; font-style: italic;">No followers? No problem! With the right strategies, Google Ads can bring you results even if you're starting from zero.</p>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter (Affiliate Marketing): Learn how to earn without creating your own product</p>
+                </div>
+                <div class="page-footer">31</div>
+            </div>
+
+            <div class="page" id="page-33" data-page-number="32">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-33.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 3 – Affiliate Marketing: മറ്റൊരാളുടെ product ലും Halal വരുമാനം നേടാം</h3>
+                    <p>പേര് കേൾക്കുമ്പോൾ തന്നെ ചിലർക്കു "ഇത് എന്താണ്?" എന്ന സംശയം വരും. **Affiliate Marketing** എന്നു പറയുന്നത് വളരെ simple ആയ ഒരു concept ആണ്. നീ തന്നെ ഉൽപ്പന്നം ഉണ്ടാക്കേണ്ടതില്ല, parcel അയ‌യ്ക്കേണ്ടതില്ല, delivery handle ചെയ്യേണ്ടതില്ല. മറ്റൊരാളുടെ ഉൽപ്പന്നം recommendation -ചെയ്ത‌്, ആളുകൾ അത് വാങ്ങുമ്പോൾ commission ലഭിക്കുന്ന ഒരു Halal മാർഗമാണ് ഇത്.</p>
+                    <p>ഉദാഹരണത്തിന്, നീ Amazon-ലൂടെ ഒരു നല്ല mobile stand കണ്ടു. നീ അത് വാങ്ങി review ചെയ്യുന്നു അല്ലെങ്കിൽ recommend -ചെയ്യുന്നു. നിൻ്റെ bio-യിലും WhatsApp statusലും ആ product link share ചെയ്യുന്നു. ഒരാൾ ആ link-ൽ- click ചെയ്ത്</p>
+                </div>
+                <div class="page-footer">32</div>
+            </div>
+
+            <div class="page" id="page-34" data-page-number="33">
+                <div class="page-content">
+                    <p>അത് വാങ്ങി. Productsൻ്റ വില 300 രൂപയായിരുന്നെങ്കിൽ, Amazon നിനക്ക് 15 മുതൽ 30 രൂപ വരെ commission നൽകും. ഇത്രയാണ് Affiliate Marketing-ന്റെ beauty.</p>
+                    <h4 class="sub-heading">Affiliate Marketing Halal ആണോ Haram ആണോ?</h4>
+                    <p>Halal തന്നെയാണ്, പക്ഷേ **ethical guidelines** പാലിച്ചാൽ മാത്രം. **Haram products** (interest-based apps, alcohol, gambling tools, adult content) promote ചെയ്യരുത്. Fake reviews തുകയോ ആളുകളെ വഞ്ചിക്കുകയോ ചെയ്യരുത്. നിനക്ക് അറിയാവുന്ന, ഉപയോഗിച്ചിട്ടുള്ള, research ചെയ്തത products മാത്രമേ recommend -ചെയ്യാവൂ. നിൻ്റെ recommendation transparency ഉള്ളതായിരിക്കണം. Islamic scholarsന്റെ അഭിപ്രായം വളരെ clear ആണ് - product Halal ആണെങ്കിൽ, recommendation genuine ആണെങ്കിൽ, ആളുകൾക്ക് വ്യക്തമായിരിക്കണം, commission ലഭിക്കുന്നത് **Halal** ആണ്.</p>
+                    <p>Affiliate Marketing ചെയ്യുമ്പോൾ link മാത്രം share ചെയ്ത‌് ഇരിക്കരുത്. Productom genuine review share ചെയ്യുക. Voice message, poster, video എല്ലാം ഉപയോഗിച്ച് share ചെയ്യുക. "Click this only if you want to support me” എന്ന് പറയുന്നത് ethical ആണ്.</p>
+                    <h4 class="sub-heading">ഇപ്പോൾ commission എത്ര ലഭിക്കും?</h4>
+                    <p>Amazon-ൽ category അനുസരിച്ച് commission വ്യത്യാസപ്പെട്ടിരിക്കും. Books-ന് 8–10%, kitchen items-ന് 6-8%, electronics-m2-4%, fashion- 8-10% എന്നിങ്ങനെ. Meesho, EarnKaro appsൽ ഓരോ orderനും 10 രൂപ മുതൽ 100 രൂപ വരെ flat commission കിട്ടും.</p>
+                    <p>Affiliate Marketingൽ വിജയിക്കണമെങ്കിൽ genuine approach വേണം. ഒരാൾക്ക് books review ചെയ്ത് affiliate link add ചെയ്‌താൽ, അവൻ **monthly 1000 മുതൽ 2000 രൂപ വരെ passive income** ഉണ്ടാക്കാൻ തുടങ്ങാം. മറ്റൊരു homemaker Canva Pro, Grammarly, Islamic PDFs പോലുള്ള Halal digital tools promote ചെയ്ത‌് **മാസം 5000 മുതൽ 10000 രൂപ വരെ passive income** ഉണ്ടാക്കുന്നുണ്ട്.</p>
+                </div>
+                <div class="page-footer">33</div>
+            </div>
+
+            <div class="page" id="page-35" data-page-number="34">
+                <div class="page-content">
+                    <p>Affiliate Marketing തുടങ്ങാൻ വലിയ investment ഒന്നും ആവശ്യമില്ല. Mobile phone, internet, കുറച്ചു സമയം - ഇത്ര മാത്രം മതി. ഒരു platform ഇൽ- join ചെയ്യുക, Halal products select ചെയ്യുക, genuine review share ചെയ്യുക, affiliate link add ചെയ്യുക - ഇതാണ് തുടക്കം. Consistency ഉണ്ടെങ്കിൽ Affiliate Marketing Halal ആയി നല്ല വരുമാനം നൽകും.</p>
+                    <h4 class="sub-heading">Affiliate Marketing-ൽ Haram avoid ചെയ്യാനുള്ള ചില tips കൂടി പറയാം.</h4>
+                    <ul>
+                        <li>Haram categories promote ചെയ്യരുത്.</li>
+                        <li>“Guaranteed income claims" പറയുക.</li>
+                        <li>നിനക്ക് തന്നെ വിശ്വാസമുള്ള products മാത്രം recommend ചെയ്യുക.</li>
+                        <li>Link മാത്രം share ചെയ്യാതെ, explanation കൊടുക്കണം. Islamic credibility നിലനിർത്തണം.</li>
+                    </ul>
+                    <p>Haram sales വഴി കിട്ടുന്ന income വലിയ loss ആണ്. Halal sales കുറവായാലും barakah ഉണ്ടാകും.</p>
+                    <h4 class="sub-heading">ഇപ്പോൾ Affiliate Marketing തുടങ്ങാൻ action plan എന്ത്?</h4>
+                    <p>ആദ്യം Amazon Affiliate program അല്ലെങ്കിൽ Meesho/EarnKaro app join -ചെയ്യുക. Product select ചെയ്യുക. Bitly -പോലുള്ള tools ഉപയോഗിച്ച് link short ചെയ്യുക. Canva ഉപയോഗിച്ച് poster design WhatsApp status, Instagram reels, Telegram groups-ൽ share ചെയ്യുക. Order കിട്ടുമ്പോൾ Affiliate Dashboard check ചെയ്യുക. Commission bank account ഇലേക്ക് transfer ചെയ്യും.</p>
+                    <p>Affiliate Marketing ഒരു Halal passive income മാർഗമാണ്. നിന്റെ സ്വന്തം product ഇല്ലെങ്കിലും, commission വഴി Halal വരുമാനം നേടാം. Trust build ചെയ്ത്, genuine ആയി- recommend ചെയ്‌താൽ Affiliate Marketing വഴി നല്ല വരുമാനം consistent ആയി നേടാൻ കഴിയും inshallah.</p>
+                </div>
+                <div class="page-footer">34</div>
+            </div>
+
+            <div class="page" id="page-36" data-page-number="35">
+                <div class="page-content">
+                    <h4 class="sub-heading" style="text-align: center;">End of Chapter 3 - Affiliate Marketing Unlocked!</h4>
+                    <p style="text-align: center; font-style: italic;">Now you know how to earn by promoting other people's products...</p>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter (Freelancing): Turn your own skills into income work with clients worldwide, right from home!</p>
+                </div>
+                <div class="page-footer">35</div>
+            </div>
+
+            <div class="page" id="page-37" data-page-number="36">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-37.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 4 - Freelancing: സ്വന്തം Skill-കൾ ഉപയോഗിച്ച് Halal ആയി വരുമാനം നേടാം</h3>
+                    <p>ഇന്ന് നമ്മുടെ chapter-ൽ സംസാരിക്കുന്നത് **Freelancing**നെ കുറിച്ചാണ്. Freelancing എന്നു കേൾക്കുമ്പോൾ ചിലർക്കു വലിയൊരു ജോലി പോലെ തോന്നാം, പക്ഷേ സത്യത്തിൽ അത് അത്രക്കും ബുദ്ധിമുട്ടുള്ള ഒന്നല്ല. Freelancing എന്നു പറയുന്നത്, ഒരുപാട് കമ്പനിയുടെയും ഓഫീസ് ജോലിയുടെയും പിടിപ്പെടാതെ, നിൻ്റെ സ്വന്തം കഴിവുകൾ ഉപയോഗിച്ച് സ്വതന്ത്രമായി ജോലി ചെയ്യുന്നതാണ്. നിനക്ക് നിശ്ചിത ശമ്പളമൊന്നും ഉണ്ടാകില്ല, പകരം നിന്റെ</p>
+                </div>
+                <div class="page-footer">36</div>
+            </div>
+
+            <div class="page" id="page-38" data-page-number="37">
+                <div class="page-content">
+                    <p>ജോലി ചെയ്തതിന് നേരിട്ട് payment ലഭിക്കും.</p>
+                    <p>ഒരുപാട് ആളുകൾക്കു Freelancing തുടങ്ങണം എന്നു തോന്നും, പക്ഷേ അത് എങ്ങനെയാണെന്നു അറിയാത്തതിനാൽ അവർ തുടങ്ങാറില്ല. Freelancingൻ്റെ സൗന്ദര്യം - നിനക്കിഷ്ടമുള്ള സമയത്ത്, വീട്ടിൽ ഇരുന്നുകൊണ്ട് തന്നെ നീ ചെയ്യുന്ന ജോലിക്ക് അന്ന് തന്നെ പണം കിട്ടും. നിന്റെ സമയം, നിൻ്റെ കഴിവ്, നിൻ്റെ rate - എല്ലാം നീ തന്നെ തീരുമാനിക്കുന്നതാണ്.</p>
+                    <p>ഉദാഹരണത്തിന്: ഒരാൾക്ക് ഒരു video edit ചെയ്യണം. അവൻ ആരെയെങ്കിലും അന്വേഷിക്കുകയാണ്. നിനക്ക് video edit ചെയ്യാൻ അറിയാം. നീ അവനോട് പറയുന്നു, "ഞാൻ edit ചെയ്തു തരാം, ₹800 ആയിരിക്കും charge." അവൻ സമ്മതിക്കുന്നു. നീ ജോലി ചെയ്തു കൊടുക്കുന്നു. അവൻ നിനക്ക് ₹800 നൽകി. ഇതാണ് Freelancing. Job ഇല്ലാത്തവർ, വിദ്യാർത്ഥികൾ, വീട്ടമ്മമാർ, part-time ജോലി ചെയ്യുന്നവർ - Freelancing എല്ലാവർക്കും തുടങ്ങാവുന്ന മാർഗമാണ്.</p>
+                    <p>ഇപ്പോൾ പലരും ചോദിക്കും, "Freelancing full-time ജോലി ആണോ?" Freelancing **self-employment** ആണ്. അതായത് നീയാണ് നിൻ്റെ boss. എപ്പോൾ ജോലി ചെയ്യണം, എത്ര സമയം ചെയ്യണം, എന്ത് ചെയ്യണം എന്നൊക്കെ നീ തന്നെ തീരുമാനിക്കും. ഒരേ സമയം നീ Freelancing part-time ആയി തുടക്കം കുറിച്ചാലും പിന്നീട് full-time ആയി മാറാൻ പറ്റും. പക്ഷേ ഓർക്കണം - നീ ജോലി ചെയ്യാത്ത ദിവസങ്ങളിൽ വരുമാനം ഉണ്ടാവുകയില്ല.</p>
+                    <p>Freelancing-ൽ നിന്നു ലഭിക്കുന്ന വരുമാനം നിൻ്റെ കഴിവ്, regularity, ഭാഷാ പരിജ്ഞാനം തുടങ്ങിയവയെ ആശ്രയിച്ചാണ്. ചിലർക്ക് ഒരു- order-ന് ₹300 കിട്ടും, ചിലർക്ക് ₹10,000 വരെ കിട്ടും. ഉദാഹരണത്തിന്, Malayalam voice-over ചെയ്താൽ ശരാശരി- **₹500 – 2500** വരെ കിട്ടാം. Translation English to Malayalam ചെയ്ത‌ാൽ **₹800 - 2000** വരെ. Canva poster design ചെയ്‌താൽ **₹300 - 1500** വരെ. ഇങ്ങനെ, നിനക്ക് ഉള്ള skills- demand അനുസരിച്ച് വരുമാനം ഉണ്ടാകും.</p>
+                    <h4 class="sub-heading">പക്ഷേ, Freelancing Halal ആണോ?</h4>
+                    <p>അത് വളരെ പ്രധാനപ്പെട്ട ചോദ്യമാണ്. Freelancing Halal ആക്കാൻ ചില കാര്യങ്ങൾ ശ്രദ്ധിക്കണം. **Haram content** ഉള്ള projects – adult content, music mixing, casino posters, loan apps- creatives, haram lyrics എന്നിവ ഒന്നും ചെയ്യരുത്. Fiverr -പോലെയുള്ള platforms-ൽ Haram jobs വന്നാൽ politely decline ചെയ്യണം. Content ഇല്ലാതെ, അല്ലെങ്കിൽ Haram ഒഴിവാക്കി ചെയ്യുന്ന സാധാരണ projects എല്ലാം **Halal** ആണ്.</p>
+                </div>
+                <div class="page-footer">37</div>
+            </div>
+
+            <div class="page" id="page-39" data-page-number="38">
+                <div class="page-content">
+                    <p>എന്നാൽ Freelancing തുടങ്ങാൻ എന്തെങ്കിലും വലിയൊരു course -വേണമോ? ഇല്ല. ചെറിയ skillsകൊണ്ട് പോലും തുടങ്ങാം. Voice recording mobile voice memo- വഴി തുടങ്ങാം. Malayalam/English typing അറിയണം. Canva design ഉപയോഗിച്ച് poster-കൾ, thumbnails ഉണ്ടാക്കാം. Subtitling YouTube videos-ന് -ചെയ്യാം. Translation English to Malayalam Social media captions താം. Proofreading jobs ചെയ്യാം. ഇതൊക്കെ YouTube tutorials കണ്ടു തന്നെ പഠി ക്കാം.</p>
+                    <h4 class="sub-heading">പിന്നീട് ചോദ്യം വരും - Freelancing എവിടെ ചെയ്യാം?</h4>
+                    <p>**Fiverr.com** ആണ് ഏറ്റവും beginner-friendly platform. Proof ഒന്നും ഇല്ലാതെ തന്നെ തുടങ്ങാൻ പറ്റും. Upwork.com, Freelancer.com, Truelancer.in എന്നിവയും ഉപയോഗിക്കാം, പക്ഷേ അവയ്ക്ക് കുറച്ച് കൂടുതൽ competition ഉണ്ട്. Fiverr newcomers- ന് perfect ആണ്.</p>
+                    <p>Fiverr-ൽ join -ചെയ്യുന്നത് വളരെ easy ആണ്. Fiverr.com-ൽ Google അല്ലെങ്കിൽ email ഉപയോഗിച്ച് account create ചെയ്യുക. Profile photo clear ആയി ഇടുക. Description: "ഞാൻ ഒരു Malayalam voice artist ആണ്" എന്ന് പോലെ എഴുതുക. Malayalam, English ഭാഷകൾ add ചെയ്യുക. ശേഷം നിങ്ങളുടെ ആദ്യത്തെ **Gig** create ചെയ്യുക. Gig എന്നാണ് നിങ്ങളുടെ shop. ഉദാഹരണത്തിന്: "I will record Malayalam voice over for Islamic content" എന്ന title. Basic package ₹500, Standard 1000, Premium ₹1500 എന്നിങ്ങനെ rate fix ചെയ്യുക. Sample audio attach -ചെയ്യുക.</p>
+                    <h4 class="sub-heading">Freelancing safe ആണോ?</h4>
+                    <p>Fiverr പോലുള്ള international-level secure platforms safe ആണ്. Haram jobs decline ചെയ്യാവുന്നതാണ്. Gig-ൽ Islamic ethics പാലിച്ചാൽ പ്രശ്‌നമൊന്നുമുണ്ടാകില്ല. Scam ഇടപാടുകൾ Fiverr support പരി ശോധിക്കും.</p>
+                </div>
+                <div class="page-footer">38</div>
+            </div>
+
+            <div class="page" id="page-40" data-page-number="39">
+                <div class="page-content">
+                    <p>ഇനി തുടക്കം എങ്ങനെ എടുക്കാം എന്ന് പറയാം. ആദ്യം, ഒരു skill തിരഞ്ഞെടുക്കുക. Fiverr- account create ചെയ്യുക. Profile & Gig complete ചെയ്യുക. Sample attach -ചെയ്യുക. Instagram, WhatsApp പോലുള്ള സോഷ്യൽ മീഡിയ വഴി promote ചെയ്യുക. ആദ്യത്തെ order കിട്ടുന്നത് വരെ patience വേണം. Job കിട്ടുമ്പോൾ മന സോടെ, സമയത്ത് delivery ചെയ്യുക.</p>
+                    <p>Freelancing Halal ആയി ചെയ്യുമ്പോൾ **barakah** ഉണ്ടാകും. Integrityയും niyyah-യും ശരിയായിരിക്കണം. Freelancing പഠിച്ചു തുടങ്ങുക - വീട്ടിൽ ഇരുന്നുകൊണ്ട് തന്നെ Halal വരുമാനം നേടാനുള്ള വളരെ നല്ല മാർഗം ഇതാണ്.</p>
+                    <h4 class="sub-heading" style="text-align: center;">End of Chapter 4 - Your Freelance Journey Starts Here!</h4>
+                    <p style="text-align: center; font-style: italic;">Now you know how to turn your skills into income by working with clients around the world.</p>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter (Digital Products Creation): Learn how to create once and sell forever - even while you sleep!</p>
+                </div>
+                <div class="page-footer">39</div>
+            </div>
+
+            <div class="page" id="page-41" data-page-number="40">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-41.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 5 – Digital Products Creation : Digital Product-കൾ നിർമ്മിച്ച് ഹലാൽ വരുമാനം നേടാം.</h3>
+                    <p>ഇപ്പോൾ നിങ്ങൾക്ക് പരിചയപ്പെടുത്താൻ പോകുന്നത്, **വർഷങ്ങളോളം വരുമാനം തരാൻ കഴിയുന്ന** ഒരു income method ആണ്. Freelancing, Affiliate Marketing, eBook sale ഇവ പോലെ തന്നെ എളുപ്പത്തിൽ തുടങ്ങാവുന്ന മാർഗമാണിത്. പക്ഷേ ഇതിന് മറ്റൊരു പ്രത്യേകതയുണ്ട് - ഒരിക്കൽ ശരിയായ രീതിയിൽ തയ്യാറാക്കി വെച്ചാൽ, അത് പലതവണ sale ചെയ്ത് വീണ്ടും വീണ്ടും വരുമാനം ഉണ്ടാക്കാം. അതാണ് **ഡിജിറ്റൽ പ്രോഡക്ടുകൾ നിർമ്മിച്ച് വിൽക്കുക**.</p>
+                </div>
+                <div class="page-footer">40</div>
+            </div>
+
+            <div class="page" id="page-42" data-page-number="41">
+                <div class="page-content">
+                    <p>**ഡിജിറ്റൽ പ്രോഡക്ട്** എന്ന് പറയുമ്പോൾ, physical ആയി കൈയിൽ കിട്ടുന്ന ഒന്നല്ല. Online download ചെയ്യാൻ പറ്റുന്ന eBooks, pdf worksheets, audio, video, templates, online courses, checklists, planners എന്നിവ make - ചെയ്ത് വച്ചാൽ customer-ന് digital ആയി കൊടുക്കാവുന്ന എല്ലാ products ഉം ഇതിൽ വരും. ഒരിക്കൽ തയ്യാറാക്കി വെച്ചാൽ ഓരോ order വന്നാലും വീണ്ടും make ചെയ്യേണ്ട ആവശ്യം ഇല്ല. Customer-ന് product link അയച്ചാൽ മതിയാകും.</p>
+                    <p>ഉദാഹരണത്തിന്, Islamic kids activity books, wedding planner templates, Instagram posters design pack, Quran journaling pdfs, cooking recipe collections pdf form എന്നിവ, planners, budgeting tools – ഇതിൽ ഏതെങ്കിലും product തയ്യാറാക്കി വെച്ചാൽ അതിനെ online ആയി sales നടത്താം.</p>
+                    <h4 class="sub-heading">ഇത് ഹലാൽ ആണോ?</h4>
+                    <p>ഡിജിറ്റൽ products നിർമിക്കുന്നത് Halal ആണു. പക്ഷേ Islamic ethics പാലിച്ചാൽ മാത്രമേ Barakah ഉണ്ടാവൂ. **Haram ഉള്ളടക്കം ഒന്നും ഉണ്ടാകരുത്**. Adult content, music-only material പോലുള്ള products ഉണ്ടാക്കിയാൽ അത് ഹറാമാകും. Customerനെ തെറ്റിദ്ധരിപ്പിക്കുന്ന, fake promises തരുന്ന products ഉണ്ടാക്കുന്നത് പാടില്ല. Customer-ന് product എന്താണ്, അതിൻ്റെ use എന്താണ് എന്ന് completely clear ആക്കണം.</p>
+                    <p>Halal content, genuine information, transparency – ഇവയാണ് ഏറ്റവും പ്രധാനപ്പെട്ടത്.</p>
+                    <h4 class="sub-heading">എങ്ങനെ തുടങ്ങാം?</h4>
+                </div>
+                <div class="page-footer">41</div>
+            </div>
+
+            <div class="page" id="page-43" data-page-number="42">
+                <div class="page-content">
+                    <p>ആദ്യമായി ഒരു idea തിരഞ്ഞെടുക്കണം. നിങ്ങൾക്ക് ഏതെങ്കിലും area-യിലും knowledge ഉണ്ടോ? അത് കൊണ്ടാണ് തുടങ്ങേണ്ടത്. Islamic kids worksheets ആകാം, Instagram posters pack ആകാം, house budgeting planner ആകാം, cooking recipe collection ആകാം.</p>
+                    <p>ഇനി product തയ്യാറാക്കാം. അതിനായി **Canva, PowerPoint** പോലുള്ള easy tools ഉപയോഗിക്കാം. pdf, templates, worksheets, design packs എന്നിവ നിർമ്മിക്കാം. Video format വേണമെങ്കിൽ mobile camera, inshot പോലുള്ള tools ഉപയോഗിച്ച് record -ചെയ്യാം.</p>
+                    <p>Product തയ്യാറാക്കി കഴിഞ്ഞാൽ, Google Drive, Dropbox പോലുള്ള ഇടങ്ങളിൽ upload ചെയ്ത് ready ആക്കാം. Customer-ന് payment കിട്ടിയാൽ ആ link അയയ്ക്കാം.</p>
+                    <h4 class="sub-heading">sales എങ്ങനെ നേടാം?</h4>
+                    <p>Instagram, WhatsApp, Telegram groups, Facebook pages – എല്ലാം free marketing sources ആണ്. നിങ്ങൾക്ക് followers ഇല്ലെങ്കിൽ പോലും WhatsApp status, Instagram story, small offers - ഇവ ഉപയോഗിച്ച് തുടങ്ങാം.</p>
+                    <h4 class="sub-heading">എത്ര വരുമാനം കിട്ടും?</h4>
+                    <p>Digital products-ന് നല്ലൊരു scope ഉണ്ട്.</p>
+                    <p>ഉദാഹരണത്തിന്, നിങ്ങൾ ഒരു Islamic kids activity workbook തയ്യാറാക്കി **₹199ന്** വിൽക്കുന്നുവെന്ന് കരുതുക. മാസത്തിൽ **50 sales** കിട്ടിയാൽ **₹9,950** വരുമാനം ലഭിക്കും. **100 sales** കിട്ടിയാൽ **₹19,900** വരുമാനം ലഭിക്കും.</p>
+                </div>
+                <div class="page-footer">42</div>
+            </div>
+
+            <div class="page" id="page-44" data-page-number="43">
+                <div class="page-content">
+                    <p>Wedding planners പോലുള്ള premium products **₹499 മുതൽ ₹999** വരെ വിലയ്ക്ക് sale ചെയ്യാം. **50 sales** കിട്ടിയാൽ തന്നെ **₹50,000 – ₹1,00,000** വരെ വരുമാനം ലഭിക്കും.</p>
+                    <p>Digital products തുടങ്ങുമ്പോൾ ചെറിയ sales മാത്രമേ ഉണ്ടാവുകയുള്ളു. പക്ഷേ systematic ആയി ചെയ്യുമ്പോൾ **regular income** തരുന്ന ശക്തമായ മാർഗം ആണ് ഇത്.</p>
+                    <h4 class="sub-heading">ഉദാഹരണങ്ങൾ:</h4>
+                    <ul>
+                        <li>ആമിന, ഒരു college student ആണ്. അവൾ Instagram posters design pack തയ്യാറാക്കി ₹299ന് sale ചെയ്തു‌. Launch ചെയ്‌തത് മുതൽ 3 മാസത്തിനുള്ളിൽ 150 sales കിട്ടി. **₹44,850** വരുമാനം ഉണ്ടായി.</li>
+                        <li>സൽമാൻ "Islamic Daily Planner" pdf തയ്യാറാക്കി ₹199ന് sale ചെയ്തു. Launch-ൽ തന്നെ 200 sales കിട്ടി - **₹39,800** വരുമാനം. ഇപ്പോൾ regular ആയി മാസത്തിൽ 50- to 70 sales കിട്ടുന്നുണ്ട്.</li>
+                    </ul>
+                    <h4 class="sub-heading">Digital products-ന്റെ future:</h4>
+                    <p>Digital products ഒരിക്കൽ തയ്യാറാക്കി വച്ചാൽ, വർഷങ്ങളോളം sale -ചെയ്ത് വരുമാനം നേടാം. Halal content, value content എന്നിവയിൽ focus ചെയ്‌താൽ, ഇത് നിങ്ങളുടെ ജീവിതത്തിൽ സ്‌ഥിരമായ **passive income** മാർഗമാക്കാം.</p>
+                    <p>ഒരു ദിവസം sale ഇല്ലെങ്കിലും പ്രശ്‌നമില്ല. ഒരിക്കൽ sales network build ആകുമ്പോൾ regular ആയി income ലഭിക്കാൻ തുടങ്ങും.</p>
+                    <h4 class="sub-heading">ഇപ്പോൾ ചെയ്യേണ്ടത്:</h4>
+                </div>
+                <div class="page-footer">43</div>
+            </div>
+
+            <div class="page" id="page-45" data-page-number="44">
+                <div class="page-content">
+                    <p>ഒരു Halal product idea തിരഞ്ഞെടുക്കുക. Canva അല്ലെങ്കിൽ PowerPoint ഉപയോഗിച്ച് 5 മുതൽ 10 pages ഉള്ള ചെറിയ pdf പോലും തയ്യാറാക്കാം. Instagram, WhatsApp status വഴി launch ചെയ്യുക. ആദ്യത്തെ sale കിട്ടുമ്പോൾ കൂടുതൽ energy -കൊണ്ട് തുടർച്ചയായി sales ചെയ്യുക.</p>
+                    <p>Digital products Halal ആയ രീതിയിൽ നിർമ്മിച്ചാൽ, ഒരിക്കൽ ചെയ്താൽ വീണ്ടും വീണ്ടും വരുമാനം തരുന്ന ശക്തമായ മാർഗമാണ്.</p>
+                    <h4 class="sub-heading" style="text-align: center;">End of Chapter 5 - Your Digital Product Empire Awaits!</h4>
+                    <p style="text-align: center; font-style: italic;">You've learned how to create and sell your own products online turning your ideas into income.</p>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter (Dropshipping): Discover how to sell physical products worldwide without holding any stock!</p>
+                </div>
+                <div class="page-footer">44</div>
+            </div>
+
+            <div class="page" id="page-46" data-page-number="45">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-46.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 6 – Dropshipping: Stock ഇല്ലാതെ തന്നെ ലാഭം ഉണ്ടാക്കാം.</h3>
+                    <p>ഒരു ചെറു capital -പോലും ഇല്ലാതെ ഒരു online business ആരംഭിക്കാനാകുമോ? ഉൽപ്പന്നം കൈവശം ഇല്ല, stock വച്ചിട്ടില്ല, parcel അയക്കാൻ courier officeലേയ്ക്കും പോകേണ്ടതില്ല... എന്നാൽ ദിവസേന രൂപകൾ വരുമാനമാകുന്നു - അതാണ് **dropshipping** എന്ന ബിസിനസ്സിൻ്റെ മഹത്വം. വളരെ കുറച്ച് ആളുകളാണ് ഇതിന്റെ യഥാർത്ഥ സാധ്യത മനസ്സിലാക്കുന്നത്. നമ്മൾ ശരിയായ രീതിയിലായി, ഹലാൽ മാർഗത്തിൽ ചെയ്യുമ്പോൾ, ഇത് വളരെ ethical ആയ ഒരു വരുമാന മാർഗമായിത്തീരും.</p>
+                    <p>Dropshipping-ൽ നിങ്ങൾ എന്താണ് ചെയ്യുന്നത് എന്നത് വളരെ ലളിതമാണ്: നിങ്ങൾക്ക് ഒരു Instagram പേജ് ഉണ്ടാകാം, അല്ലെങ്കിൽ ഒരു ചെറിയ website (free tools ഉപയോഗിച്ച് തന്നെ), അതിൽ നിങ്ങൾ ചില ഉൽപ്പന്നങ്ങൾ കാണിക്കും - ഉദാഹരണത്തിന് skincare</p>
+                </div>
+                <div class="page-footer">45</div>
+            </div>
+
+            <div class="page" id="page-47" data-page-number="46">
+                <div class="page-content">
+                    <p>items, perfumes, health products തുടങ്ങിയവ. ഒരാളെങ്കിലും ആ ഉൽപ്പന്നം വാങ്ങാൻ താത്പര്യപ്പെടുമ്പോൾ, നിങ്ങൾ അതിന്റെ order supplier-നു അയക്കുന്നു. **supplier**- ആണ് parcel അയക്കേണ്ടത്. നിങ്ങൾക്ക് അത് വാങ്ങിയവൻ്റെ വിലയും, supplier-ന്റെ വിലയും തമ്മിലുള്ള **profit** തന്നെ ലാഭമായി വരും.</p>
+                    <p>ഉദാഹരണത്തിന്, ഒരു skincare supplier **₹50** ന് നൽകുന്നു. നിങ്ങൾ **₹120** ന് Instagramൽ അതു promote ചെയ്തു‌. ഒരാൾ വാങ്ങി. supplier parcel അയച്ചു. ബാക്കി **₹70** നിങ്ങളുടേതായി. അതാണ് dropshipping. അതിനായി നിങ്ങൾക്ക് parcel കിട്ടണമെന്നില്ല, നിങ്ങളുടെ വീടിനും പോസ്‌റ്റോഫീസിനും ബന്ധമില്ല. എല്ലാ കാര്യങ്ങളും supplier തന്നെ ചെയ്യുന്നു.</p>
+                    <h4 class="sub-heading">Dropshipping Islamic Perspective-ൽ ഹലാൽ ആണോ?</h4>
+                    <p>ഇത് വളരെ പ്രധാനപ്പെട്ട ചോദ്യമാണ്. പലരും ഇതിനെ നെഗറ്റീവ് ആയി കാണാൻ ശ്രമിക്കുന്നുണ്ട്. പക്ഷേ...</p>
+                    <ul>
+                        <li>നമ്മൾ ഉൽപ്പന്നം promote ചെയ്യുമ്പോൾ അത് clear ആണോ?</li>
+                        <li>ഉൽപ്പന്നം stock ഇല്ലെന്ന് അതിൽ പറഞ്ഞിട്ടുണ്ടോ?</li>
+                        <li>user- am deceive ചെയ്യുന്ന രീതിയിലല്ലേത്?</li>
+                        <li>delivery delay, fake item, defective product എന്നിവ ഉണ്ടാകാൻ സാധ്യതയുണ്ടോ?</li>
+                    </ul>
+                </div>
+                <div class="page-footer">46</div>
+            </div>
+
+            <div class="page" id="page-48" data-page-number="47">
+                <div class="page-content">
+                    <p>ഇതെല്ലാം ശ്രദ്ധിച്ചു സത്യസന്ധതയും **Amanah** എന്നും നിലനിർത്തിയാൽ dropshipping ഹലാൽ ആകും.</p>
+                    <p>Islamic Fiqh അനുസരിച്ച്, stock ഇല്ലാത്ത ഉൽപ്പന്നം നേരിട്ട് വിൽക്കുന്നത് Haram ആകാം.. നിങ്ങൾ **ഏജന്റ്റ്** ആയി പ്രവർത്തിക്കുമ്പോൾ - അതായത് user ഒരെണ്ണം ചോദിച്ചതിന് ശേഷം നിങ്ങൾ അതിൻ്റെ supplierനെ ബന്ധപ്പെടുന്നു, ശേഷം അയക്കുന്നുണ്ടെങ്കിൽ അതിന് **Islamic legitimacy** ഉണ്ട്.</p>
+                    <h4 class="sub-heading">Dropshipping എങ്ങനെ ആരംഭിക്കാം? Beginner Guide</h4>
+                    <p>**Step 1:** Product Supplier list കണ്ടെത്തുക (WhatsApp group, Telegram channel, excel file മുതലായവ വഴി).</p>
+                    <p>**Step 2:** അതിൽ നിന്ന് വിശ്വസനീയമായ supplier തെരഞ്ഞെടുക്കുക.</p>
+                    <p>**Step 3:** Instagram Page, WhatsApp status, Shopsy / Blinkstore -പോലുള്ള store-ൽ കാണിക്കുക.</p>
+                    <p>**Step 4:** Order കിട്ടുമ്പോൾ suppliers\ contact ചെയ്യുക.</p>
+                    <p>**Step 5:** supplier parcel അയക്കും.</p>
+                    <p>**Step 6:** Payment നിങ്ങൾക്ക് കിട്ടും. profit നിങ്ങളുടെ പക്കൽ തന്നെ!</p>
+                </div>
+                <div class="page-footer">47</div>
+            </div>
+
+            <div class="page" id="page-49" data-page-number="48">
+                <div class="page-content">
+                    <p>ഒരിക്കൽ Setup ചെയ്‌താൽ, നിങ്ങളുടെ reels, ads, word-of-mouth marketing എല്ലാം കൂടി നിങ്ങൾക്ക് വിശാലമായ **consistent sales** വരുത്താനാകും.</p>
+                    <h4 class="sub-heading">Pro Tip: Sunnah Products = Barakah + Da'wah</h4>
+                    <p>pardha, Miswak, Sunnah perfume, Hijama items പോലുള്ള products promote ചെയ്യുമ്പോൾ അത് ഒരു **da'wah** ആയി മാറും. ഒരാൾ ഒരു miswaq വാങ്ങിയാൽ അതിൻ്റെ reward നിങ്ങൾക്കും!</p>
+                    <h4 class="sub-heading" style="text-align: center;">Dropshipping - Halaal Business + Sadqah Jariyah</h4>
+                    <h4 class="sub-heading" style="text-align: center;">Chapter 6 - Your Dropshipping Business Blueprint is Ready!</h4>
+                    <p style="text-align: center; font-style: italic;">You now know how to sell physical products globally without ever stocking inventory.</p>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter (Print-on-Demand – POD): Discover how to create and sell custom products like T-shirts, mugs, and posters without holding any inventory, while keeping it completely halal and low-budget.</p>
+                </div>
+                <div class="page-footer">48</div>
+            </div>
+
+            <div class="page" id="page-50" data-page-number="49">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-50.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 7 – Print-on-Demand (POD) വഴി Halal Passive Income</h3>
+                    <p>ഓൺലൈൻ ലോകത്ത് ഇന്ന് ഏറ്റവും വേഗത്തിൽ വളരുന്ന ഒരു **passive income model** ആണ് **Print-on-Demand (POD)**. പേര് കേൾക്കുമ്പോൾ അല്‌പം പുതിയതായി തോന്നാമെങ്കിലും, ഇതിൻ്റെ concept വളരെ സിംപിൾ ആണ്. POD എന്ന് പറഞ്ഞാൽ "**ഒരു customer order -ചെയ്യുമ്പോൾ മാത്രമേ product print ചെയ്യപ്പെടൂ**" എന്നതാണ്. അതായത്, നിങ്ങൾക്ക് t-shirt, hoodie, mug, phone cover, bag എന്നിവ bulk ആയി വാങ്ങി stock ആയി വയ്ക്കേണ്ടതില്ല. Design നിങ്ങൾ upload ചെയ്താൽ മതി, product print ചെയ്‌ത്‌ customer-ൻ്റെ address-ൽ നേരിട്ട് അയക്കുന്നത് company തന്നെ ആയിരിക്കും.</p>
+                    <p>ഇതിൽ ഏറ്റവും വലിയ plus point എന്തെന്നാൽ, **investment ഇല്ലാതെ തന്നെ ഒരു ഓൺലൈൻ store തുടങ്ങാൻ കഴിയുക**. ഉദാഹരണത്തിന്, നിങ്ങൾക്ക് **Canva** പോലുള്ള ഒരു</p>
+                </div>
+                <div class="page-footer">49</div>
+            </div>
+
+            <div class="page" id="page-51" data-page-number="50">
+                <div class="page-content">
+                    <p>free tool ഉപയോഗിച്ച് Islamic quotes, Quran ayat, motivational messages, Malayalam proverbs, funny lines തുടങ്ങിയവ design ചെയ്ത് upload ചെയ്യാം. Customer-ന് ആ design ഇഷ്ടപ്പെട്ടാൽ അവർ order place ചെയ്യും. അതിനു ശേഷം printing, packaging, delivery എല്ലാം POD platform തന്നെ ചെയ്യുന്നു. നിങ്ങൾക്ക് കിട്ടുന്നത് profit മാത്രം.</p>
+                    <h4 class="sub-heading">Halal angle ഇവിടെ വളരെ പ്രധാനമാണ്.</h4>
+                    <p>പലർ PODൽ wine designs, nude art, shirk-related content പോലുള്ള haram products market ചെയ്യുമ്പോൾ നമ്മൾക്ക് അത് ചെയ്യാൻ പാടില്ല. പകരം, **halal lifestyle quote, Islamic calligraphy, “Bismillah”, Alhamdulillah", "Sabr"** പോലുള്ള motivational Arabic wordings, positive lines design ചെയ്ത് upload ചെയ്‌താൽ, അതിനൊരു വലിയ market നിലവിലുണ്ട്. പ്രത്യേകിച്ച് അമേരിക്ക, യൂറോപ്പ് പോലെയുള്ള രാജ്യങ്ങളിൽ Muslim youth-ക്കിടയിൽ Islamic calligraphy t-shirts, mugs, phone covers എന്നിവയ്ക്ക് വലിയ demand ഉണ്ട്.</p>
+                    <p>PODൻ്റെ മറ്റൊരു ശക്തി, **passive income** ആയിട്ടാണ് വരുന്നത്. ഒരിക്കൽ design upload ചെയ്‌താൽ, അത് പലവട്ടം sale ആകാം. നിങ്ങൾക്ക് വീണ്ടും വീണ്ടും design ചെയ്യേണ്ടതില്ല. ഒരു design 100 പേർ വാങ്ങിയാലു, printing + delivery 100 തവണ company തന്നെ handle ചെയ്യും. നിങ്ങൾക്ക് extra effort ഒന്നും വേണ്ട. അതുകൊണ്ടാണ് POD passive income model ആയി അറിയപ്പെടുന്നത്.</p>
+                </div>
+                <div class="page-footer">50</div>
+            </div>
+
+            <div class="page" id="page-52" data-page-number="51">
+                <div class="page-content">
+                    <h4 class="sub-heading">Toolss\ കുറിച്ച് പറയുകയാണെങ്കിൽ,</h4>
+                    <p>തുടങ്ങുന്നവർക്ക് **Canva** ആണ് ഏറ്റവും simple. അതിൽ already Islamic templates ഉണ്ട്. അവ edit ചെയ്‌ത്‌ use ചെയ്യാം. Design upload ചെയ്യാൻ **Printful, Teespring, Redbubble, Merch by Amazon** പോലുള്ള POD platforms ഉപയോഗിക്കാം. ഇതിൽ പലതും free ആണ്. ചിലപ്പോൾ Printful പോലുള്ളവ Shopify website ഇനോട് connect ചെയ്‌ത്‌ നിങ്ങളുടെ സ്വന്തം online shop ആയി scale ചെയ്യാനും കഴിയും.</p>
+                    <p>**Marketing angled,** Instagram, Facebook pages, WhatsApp groups എന്നിവ ഉപയോഗിച്ച് products share ചെയ്യാം. Islamic quote ഉള്ള t-shirt, mug, phone cover മുതലായവ short reels ആയി promote ചെയ്താൽ, customers naturally ആകർഷിക്കപ്പെടും. Indiaയിൽ തന്നെ Kerala-based POD printing companies ഉണ്ട്. അവരുമായി deal ചെയ്‌തു തുടങ്ങുന്നതും നല്ല option ആണ്. അതിലൂടെ Malayalam quotes ഉള്ള mugs, t-shirts, wall frames മുതലായവ market ചെയ്യാൻ കഴിയും.</p>
+                    <p>POD വഴി monthly income fix ആയി പറയാൻ കഴിയില്ല, കാരണം അത് sales ഇനാണ് ആശ്രയിക്കുന്നത്. പക്ഷേ ശരിയായി marketing ചെയ്‌താൽ **3-6 മാസത്തിനുള്ളിൽ തന്നെ ₹10,000 – ₹50,000** വരെ side income ആയി കിട്ടാം. ഏറ്റവും മികച്ച ഭാഗം, PODൽ once setup -ചെയ്താൽ അത് long-term passive income ആയി തുടരുകയും ചെയ്യും.</p>
+                    <p>സംക്ഷിപ്തമായി പറഞ്ഞാൽ, Print-on-Demand model investment ഇല്ലാതെ തുടങ്ങാവുന്ന, halal products market -ചെയ്യാവുന്ന, passive income ലഭിക്കുന്ന ഒരു golden opportunity ആണ്. Skill കുറവായാലും, design platforms, ready-made templates എന്നിവ ഉപയോഗിച്ച് Islamic creativity ലോകത്തേക്ക് എത്തിക്കാൻ കഴിയും. Futureൽ POD നിങ്ങളുടെ സ്വന്തം brand ആക്കി വളർത്താനും, Keralaയിൽ തന്നെ franchise-level business ആക്കാനും കഴിയുന്ന ഒരു വലിയ വഴിയാണ്.</p>
+                </div>
+                <div class="page-footer">51</div>
+            </div>
+
+            <div class="page" id="page-53" data-page-number="52">
+                <div class="page-content">
+                    <h4 class="sub-heading" style="text-align: center;">End of Chapter 7 - Your Print on Demand Business Blueprint is Ready!</h4>
+                    <p style="text-align: center; font-style: italic;">Now you know how to create and sell custom-designed products worldwide without keeping any stock or worrying about delivery.</p>
+                    <p style="text-align: center; color: var(--primary-color);">Next Chapter (Halal Investment Schemes): Discover safe, Shariah-compliant methods to grow your wealth and avoid common financial traps and scams.</p>
+                </div>
+                <div class="page-footer">52</div>
+            </div>
+
+            <div class="page" id="page-54" data-page-number="53">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-54.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">Chapter 8 - ഹലാൽ നിക്ഷേപ മാർഗങ്ങൾ- (Halal Investment Schemes)</h3>
+                    <p>നമ്മുടെ വരുമാനം വെറും ശമ്പളമായി മാത്രം നിർത്തിയാൽ അതിൻ്റെ ശക്തി മുഴുവൻ ഉപയോഗിക്കാൻ കഴിയില്ല. പണം നിക്ഷേപിക്കുന്നതിലൂടെ മാത്രമേ അത് വളർച്ച നേടുകയും ഭാവിയിൽ സാമ്പത്തിക സ്ഥിരത ഉറപ്പാക്കുകയും ചെയ്യൂ. Musalman ആയി നാം എല്ലാ സാമ്പത്തിക തീരുമാനങ്ങളിലും **ഹലാൽ മാർഗം** പിന്തുടരേണ്ടതാണ്. വിപണിയിൽ നിരവധി investment schemes ലഭ്യമാണ്, എന്നാൽ അവയിലെ പലതും interest (**riba**), gambling, adult content, unethical businesses എന്നിവയുമായി ബന്ധപ്പെടുന്നു. അതിനാൽ, നമ്മുടെ safest, halal, transparent, government-regulated മാർഗങ്ങൾ തിരഞ്ഞെടുക്കുകയാണ് ഏറ്റവും നല്ല മാർഗം.</p>
+                </div>
+                <div class="page-footer">53</div>
+            </div>
+
+            <div class="page" id="page-55" data-page-number="54">
+                <div class="page-content">
+                    <p>**Gold-backed ETFs** അതിലൊന്നാണ്. Gold physically വാങ്ങാതെ, അതിന്റെ വിലയിൽ നിക്ഷേപിക്കാം. India-യിൽ **SEBI approved**, fully regulated Gold ETFs ലഭ്യമാണ്. ഉദാഹരണത്തിന് Nippon India Gold ETF ൽ നാം units വാങ്ങുമ്പോൾ, interest അല്ല, gold-ൻ്റെ price appreciation-നാൽ ലാഭം വരും. ചെറിയ ഒരു beginner-നും, മാസത്തിൽ **₹1000** invest ചെയ്യാം. ഒരു വർഷം SIP തുടർന്നാൽ total investment $$\text{₹12,000}$$, average 8-10% growth അനുസരിച്ച് investment value $$\text{₹12,960–₹13,200}$$ ആയിരിക്കും. അഞ്ച് വർഷം തുടർന്നാൽ, total invested $$\text{₹60,000}$$, value ഏകദേശം $$\text{₹73,000–₹75,000}$$ വരെ എത്തും. Government regulated ആയതുകൊണ്ട് scams probability വളരെ കുറവാണ്, beginners ക്കും trustable ആയി മുമ്പോട്ട് പോകാം.</p>
+                    <p>**Mutual funds-ൽ Shariah-compliant options** ലഭ്യമാണ്. Alcohol, gambling, interest-based businesses, adult content എന്നിവ ഒഴിവാക്കി, completely halal business-കളിൽ മാത്രം invest ചെയ്യുന്ന mutual funds India യിൽ **SEBI approved** ആയി ലഭ്യമാണ്. ചെറിയ monthly SIP-മൂലം, നിങ്ങൾ ഒരു controlled, safe growth experience ചെയ്യാൻ കഴിയും. ഉദാഹരണത്തിന്, Tata Ethical Fund ൽ മാസത്തിൽ **₹2000** SIP തുടങ്ങി ഒരു വർഷം തുടരുകയാണെങ്കിൽ- total invested $$\text{₹24,000}$$, 1-year average growth 8-12% എന്നിങ്ങനെ. $$\text{₹25,920–₹26,880}$$ വരെ value ലഭിക്കും. അഞ്ച് വർഷം തുടർന്നാൽ- $$\text{₹1,20,000}$$ invested, value $$\text{₹1,45,000–₹1,50,000}$$ വരെ. Mutual funds regular audited reports നൽകുന്നു, transparency ഉണ്ട്, scams-ഇലൊക്കെ നിന്ന് വ്യത്യാസം വ്യക്തമാണ്.</p>
+                    <p>**Sukuk,** അഥവാ Islamic bonds interest ഇല്ലാതെ profit-share model ഉപയോഗിച്ച് Middle East-ൽ licensed institutions-ൽ issue ചെയ്യുന്നു. Sukuk-ൽ $$\text{₹5000}$$ investment-മൂലം annual 5-7% profit പ്രതീക്ഷിക്കാം. ഒരുവർഷം കഴിഞ്ഞാൽ profit $$\text{₹250–₹350}$$, അഞ്ചു വർഷം compounded growth ൽ profit $$\approx \text{₹1,300–₹1,500}$$ വരും. India-യിൽ markets limited ആയതിനാൽ, International Islamic platforms-ൽ licensed Sukuk-ൽ invest ചെയ്യുന്നത് recommended ആണ്.</p>
+                </div>
+                <div class="page-footer">54</div>
+            </div>
+
+            <div class="page" id="page-56" data-page-number="55">
+                <div class="page-content">
+                    <p>**Real estate-ൽ invest** ചെയ്യാൻ, public-registered Islamic **REITs** (Real Estate Investment Trusts) ൽ invest ചെയ്യാം. UAE, Malaysia പോലുള്ള regulated countries ൽ REITs available ആണ്. ഇതിൽ invest ചെയ്യുമ്പോൾ yearly 6–8% profit പ്രതീക്ഷിക്കാം. Regulation ഉണ്ട്, scam probability negligible.</p>
+                    <p>Beginner-മാർക്ക് വളരെ ചെറിയ monthly investment-മാത്രം കൊണ്ട് reliable Halal wealth build ചെയ്യാൻ സാധിക്കും. Freelance + eBook income ൽ നിന്നും ചെറിയൊരു ഭാഗം SIP ആയി മാറ്റാം.</p>
+                    <p>$$\text{₹25,000}/\text{മാസം}$$ എന്ന യുവാവിൻ്റെ case നോക്കാം. അവൻ മാസത്തിൽ **₹1000** Tata Ethical Fund, **₹500** Nippon India Gold ETF, **₹500** Physical Gold, **₹500** Emergency fund (Islamic Digital Account), **₹500** Zakat/Sadaqa reserve-മൂലം invest ചെയ്യുന്നു. ഇത് 1 വർഷം തുടരുമ്പോൾ total invested $$\text{₹36,000}$$, average growth 8-10% ൽ value $$\text{₹38,880–₹39,600}$$. 5-year same plan - total invested $$\text{₹1,80,000}$$, compounded value $$\approx \text{₹2,20,000–₹2,30,000}$$. Small monthly SIP-മൂലം, scam ഇലൊക്കെ നിന്ന് വ്യത്യാസം മനസ്സിലാക്കുകയും-, long-term halal growth experience ചെയ്യുകയും ചെയ്യാം.</p>
+                    <p>**Fake investments-m** high returns real-world reasonable limits-om vastly exceed ചെയ്യും. "Guaranteed double your money in months" -പോലുള്ള ads-ഇലൊക്കെ scam ആണ്. Real halal investments moderate growth മാത്രമേ നൽകൂ, government regulated, audited, transparent, long-term wealth building-ന് perfect ആണ്.</p>
+                    <p>നിങ്ങളുടെ financial growth halal ആയ മാർഗത്തിൽ build ചെയ്യുക. Small, safe, Shariah-compliant SIPS-2- 1-year, 5-year, 10-year projections plan ചെയ്തു, long-term strategy--നൊപ്പം പണം വളർത്തുക. Scam schemes ഇലൊക്കെ avoid ചെയ്യുക, transparency verify ചെയ്യുക. Beginners-ലും small monthly investment-മൂലം long-term wealth build ചെയ്യാൻ സാധിക്കും, big lump-sum invest -ചെയ്യാതെ പോലും.</p>
+                </div>
+                <div class="page-footer">56</div>
+            </div>
+
+            <div class="page" id="page-57" data-page-number="57">
+                <div class="page-content">
+                    <h4 class="sub-heading" style="text-align: center;">End of Chapter 8 - Your Complete Beginner's Guide to Halal Investments.</h4>
+                </div>
+                <div class="page-footer">56</div>
+            </div>
+
+            <div class="page" id="page-58" data-page-number="57">
+                <div class="page-content">
+                    <button class="audio-btn" data-audio-src="audio/page-58.mp3"><i class="fas fa-play"></i> Play audio</button>
+                    <h3 class="chapter-title">അവസാന സന്ദേശം (Final Message from the Author)</h3>
+                    <p>അൽഹംദുലില്ലാഹ്, ഈ പുസ്‌തകം എഴുതാനുള്ള എന്റെ ലക്ഷ്യം ഒരേയൊന്നാണ് - ഹറാം വഴികളിലേക്ക് പോകാതെ, ഹലാൽ മാർഗ്ഗങ്ങളിലൂടെ യുവാക്കളും കുടുംബങ്ങളും ഒരു സ്‌ഥിരമായ വരുമാനം ഉണ്ടാക്കാൻ സഹായിക്കുക.</p>
+                    <p>പണം സമ്പാദിക്കുക എല്ലാവർക്കും ആവശ്യമാണ്. എന്നാൽ, അത് എങ്ങനെ സമ്പാദിക്കുന്നു എന്നതാണ് ജീവിതത്തിലെ യഥാർത്ഥ പരീക്ഷ. ഈ പുസ്‌തകം വഴി ഞാൻ നിങ്ങളോട് പങ്കുവച്ചത്, ഞാൻ വ്യക്തിപരമായി പഠിച്ചും പരീക്ഷിച്ചും, സുരക്ഷിതവും ഹലാലുമായ മാർഗ്ഗങ്ങളാണ്.</p>
+                    <p>എന്റെ പ്രാർത്ഥന, ഈ പുസ്‌തകം വായിച്ചവർ ഓരോരുത്തരും കുറഞ്ഞത് ഒരു മാർഗ്ഗം പോലും എടുത്തു ജീവിതത്തിൽ പരീക്ഷിക്കട്ടെ. അറിവ് വായിച്ച് നിർത്താതെ, **പ്രവർത്തിയിൽ ഇറങ്ങുമ്പോഴാണ് മാറ്റം സംഭവിക്കുക.**</p>
+                    <h4 class="sub-heading">ഇനി നിങ്ങൾ ചെയ്യേണ്ടത്</h4>
+                    <ul>
+                        <li>ആദ്യം 1 അല്ലെങ്കിൽ 2 income method തിരഞ്ഞെടുക്കുക.</li>
+                        <li>അതിന്റെ task list തയ്യാറാക്കുക.</li>
+                    </ul>
+                </div>
+                <div class="page-footer">57</div>
+            </div>
+
+            <div class="page" id="page-59" data-page-number="58">
+                <div class="page-content">
+                    <ul>
+                        <li>ഓരോ ദിവസവും ചെറിയ ഒരു ഭാഗം പഠിച്ച് മുന്നോട്ടുപോകുക.</li>
+                        <li>30 ദിവസം കൊണ്ട് കുറഞ്ഞത് 1 income ഉറപ്പാക്കാൻ ശ്രമിക്കുക.</li>
+                        <li>Doubt വന്നാൽ support വഴി ചോദിക്കുക.</li>
+                    </ul>
+                    <h4 class="sub-heading">Contact & Support</h4>
+                    <p>further doubts, refund request, success stories, voice message, testimonial - എല്ലാം താഴെ കൊടുത്തിരിക്കുന്ന email അല്ലെങ്കിൽ- WhatsApp വഴി അയക്കാവുന്നതാണ്</p>
+                    <p>📧 **hathimebookz@gmail.com**</p>
+                    <p>📱 **WhatsApp: +91-8714768651**</p>
+                </div>
+                <div class="page-footer">58</div>
+            </div>
+
+            <div class="page" id="page-60" data-page-number="59">
+                <div class="page-content center-content">
+                    <h3 style="font-size: 2rem; margin-bottom: 20px;">اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ،<br> وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ</h3>
+                    <p style="text-align: center;">"യാ അല്ലാഹ്, ഹറാം വസ്‌തുക്കളിൽ നിന്നു എന്നെ പര്യാപ്‌തമാക്കുക ഹലാൽ വസ്‌തുക്കളുടെ വഴി. മറ്റുള്ളവരിൽ നിന്നല്ല, നിൻ്റെ (കരുണയും അനുഗ്രഹവും) കൊണ്ടാണ് എന്നെ ധനവാനാക്കേണ്ടത്</p>
+                    <h4 class="sub-heading" style="margin-top: 50px;">End</h4>
+                </div>
+                <div class="page-footer">59</div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <audio id="ebook-audio-player"></audio>
+    
+    <script>
+        // JAVASCRIPT LOGIC (script.js content)
+        document.addEventListener('DOMContentLoaded', () => {
+            const pagesWrapper = document.getElementById('pages-wrapper');
+            const prevBtn = document.getElementById('prev-page-btn');
+            const nextBtn = document.getElementById('next-page-btn');
+            const audioPlayer = document.getElementById('ebook-audio-player');
+            const audioBtns = document.querySelectorAll('.audio-btn');
+            const tocOverlay = document.getElementById('toc-overlay');
+            const tocList = document.getElementById('toc-list');
+            const pages = document.querySelectorAll('.page');
+            let currentPageIndex = 0;
+            let isPlaying = false;
+            let currentAudioBtn = null;
+
+            // --- Core Navigation Logic ---
+
+            function updatePageDisplay() {
+                // Use getBoundingClientRect().width for better cross-browser compatibility
+                const pageWidth = pages[0].getBoundingClientRect().width; 
+                const offset = -currentPageIndex * pageWidth;
+                pagesWrapper.style.transform = `translateX(${offset}px)`;
+                updateNavButtons();
+            }
+
+            function updateNavButtons() {
+                prevBtn.disabled = currentPageIndex === 0;
+                nextBtn.disabled = currentPageIndex === pages.length - 1;
+            }
+
+            function nextPage() {
+                if (currentPageIndex < pages.length - 1) {
+                    currentPageIndex++;
+                    updatePageDisplay();
+                    stopAudio();
+                }
+            }
+
+            function prevPage() {
+                if (currentPageIndex > 0) {
+                    currentPageIndex--;
+                    updatePageDisplay();
+                    stopAudio();
+                }
+            }
+
+            window.goToPage = function(index) {
+                if (index >= 0 && index < pages.length) {
+                    currentPageIndex = index;
+                    updatePageDisplay();
+                    stopAudio();
+                    if (tocOverlay.classList.contains('visible')) {
+                        toggleTOC();
+                    }
+                }
+            }
+
+            prevBtn.addEventListener('click', prevPage);
+            nextBtn.addEventListener('click', nextPage);
+            window.addEventListener('resize', updatePageDisplay);
+            
+
+            // --- Audio Playback Logic ---
+
+            function handleAudioClick(e) {
+                const button = e.currentTarget;
+                const audioSrc = button.dataset.audioSrc;
+                const isThisButtonPlaying = button.classList.contains('playing');
+
+                if (isPlaying) {
+                    stopAudio();
+                    if (isThisButtonPlaying) {
+                        return;
+                    }
+                }
+
+                audioPlayer.src = audioSrc;
+                audioPlayer.play();
+                
+                isPlaying = true;
+                currentAudioBtn = button;
+                
+                button.classList.add('playing');
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Playing...';
+            }
+
+            function stopAudio() {
+                if (isPlaying) {
+                    audioPlayer.pause();
+                    audioPlayer.currentTime = 0;
+                }
+                
+                if (currentAudioBtn) {
+                    currentAudioBtn.classList.remove('playing');
+                    currentAudioBtn.innerHTML = '<i class="fas fa-play"></i> Play audio';
+                }
+                
+                isPlaying = false;
+                currentAudioBtn = null;
+            }
+
+            audioBtns.forEach(button => {
+                button.addEventListener('click', handleAudioClick);
+            });
+
+            audioPlayer.addEventListener('ended', () => {
+                stopAudio();
+            });
+
+            audioPlayer.addEventListener('error', () => {
+                // Optional: alert('Error loading audio. Check console for details.');
+                stopAudio();
+            });
+
+
+            // --- Table of Contents (TOC) Logic ---
+
+            function generateTOC() {
+                // Start with the Index Page link
+                const indexPageLink = document.createElement('li');
+                indexPageLink.innerHTML = 'Index Page / പുസ്തക ഉള്ളടക്കം <span style="float:right; color:#adb5bd;">02</span>';
+                indexPageLink.addEventListener('click', () => { goToPage(2); });
+                tocList.appendChild(indexPageLink);
+                
+                // Add the rest of the chapters
+                pages.forEach((page, index) => {
+                    if (index >= 3) { 
+                        const firstHeading = page.querySelector('h3, h4, .chapter-title, .section-title');
+                        const pageNum = page.dataset.pageNumber;
+                        let title = firstHeading ? firstHeading.textContent.trim().replace(/\.+$/, '') : `Page ${pageNum}`;
+                        
+                        // Clean up titles for TOC
+                        const match = title.match(/^(\d+\. Chapter \d+:?)\s*(.*)/);
+                        if (match) {
+                            title = match[1] + ' ' + match[2];
+                        }
+
+                        const listItem = document.createElement('li');
+                        listItem.innerHTML = `${title} <span style="float:right; color:#adb5bd;">${pageNum}</span>`;
+                        listItem.addEventListener('click', () => {
+                            goToPage(index);
+                        });
+                        tocList.appendChild(listItem);
+                    }
+                });
+            }
+            
+            window.toggleTOC = function() {
+                tocOverlay.classList.toggle('visible');
+            }
+
+            // Handle TOC links on the visible index page (Page 3)
+            document.querySelectorAll('.toc-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const targetId = e.currentTarget.dataset.target;
+                    const targetPage = document.getElementById(targetId);
+                    const targetIndex = Array.from(pages).indexOf(targetPage);
+                    
+                    if (targetIndex !== -1) {
+                        goToPage(targetIndex);
+                    }
+                });
+            });
+
+            // Initial calls
+            generateTOC();
+            updatePageDisplay();
+        });
+    </script>
+</body>
+</html>
